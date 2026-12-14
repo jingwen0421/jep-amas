@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { Calendar, CheckCircle2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { getCurrentUser } from '../../utils/session';
@@ -19,7 +20,14 @@ import { useLanguage } from '../../context/LanguageContext';
 
 export default function Installments() {
   const { t } = useLanguage();
-  const [installments, setInstallments] = useState<InstallmentSchedule[]>([]);
+  const [allInstallments, setAllInstallments] = useState<InstallmentSchedule[]>([]);
+  // ?student=<id> (from Outstanding Balances) narrows the list to one student
+  // and opens the payment form on their next unpaid installment.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const studentFilter = searchParams.get('student');
+  const installments = studentFilter
+    ? allInstallments.filter((i) => i.studentId === studentFilter)
+    : allInstallments;
   const [loading, setLoading] = useState(true);
   const [selectedInstallment, setSelectedInstallment] =
     useState<InstallmentSchedule | null>(null);
@@ -49,7 +57,7 @@ export default function Installments() {
       const studentId = await getCurrentStudentId();
 
       if (!studentId) {
-        setInstallments([]);
+        setAllInstallments([]);
         setLoading(false);
         return;
       }
@@ -58,9 +66,19 @@ export default function Installments() {
     }
 
     const { data } = await fetchInstallmentsWithDetails(studentIdFilter);
-    setInstallments(data);
+    setAllInstallments(data);
     setLoading(false);
   }
+
+  const [autoOpened, setAutoOpened] = useState(false);
+  useEffect(() => {
+    if (loading || autoOpened || !studentFilter || !canRecordPayment) return;
+    setAutoOpened(true);
+    const nextDue = installments
+      .filter((i) => i.status !== 'Paid')
+      .sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
+    if (nextDue) setSelectedInstallment(nextDue);
+  }, [loading, autoOpened, studentFilter, installments, canRecordPayment]);
 
   async function recordPayment() {
     if (!selectedInstallment) return;
@@ -205,6 +223,15 @@ export default function Installments() {
             : t('payments.installments.subtitle')}
         </p>
       </div>
+
+      {studentFilter && installments[0] && (
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-[rgba(40,67,66,0.15)] bg-[#e9da95]/20 px-4 py-2 text-sm text-[#284342]">
+          <span>{t('payments.installments.filteredFor', { name: installments[0].student })}</span>
+          <button onClick={() => setSearchParams({})} className="underline hover:opacity-80">
+            {t('payments.installments.showAll')}
+          </button>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <SummaryCard label={t('payments.installments.totalDue')} value={formatCurrency(totalDue)} valueColor="text-[#284342]" />

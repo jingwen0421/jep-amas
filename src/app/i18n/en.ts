@@ -1030,6 +1030,8 @@ const en = {
 
   // ==================== Payments: Installments ====================
   'payments.installments.titleStudent': 'My Installments',
+  'payments.installments.filteredFor': 'Showing installments for {name}',
+  'payments.installments.showAll': 'Show all',
   'payments.installments.title': 'Installments',
   'payments.installments.subtitleStudent': 'View your installment schedule and payment due dates.',
   'payments.installments.subtitle': 'Track and manage payment installment schedules',
@@ -1313,6 +1315,7 @@ const en = {
   'unifiedCalendar.scheduleClassOnDay': 'Schedule class on this day',
   'unifiedCalendar.addEventOnDay': 'Add event on this day',
   'unifiedCalendar.nothingScheduled': 'Nothing scheduled on this day.',
+  'unifiedCalendar.takeAttendance': 'Take attendance',
   'unifiedCalendar.requestReschedule': 'Request Reschedule',
   'unifiedCalendar.reason': 'Reason',
   'unifiedCalendar.reasonPlaceholder': 'Why do you need to reschedule?',

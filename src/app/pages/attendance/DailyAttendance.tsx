@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { CheckCircle2, XCircle, Clock, Coffee } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useLanguage } from '../../context/LanguageContext';
@@ -23,9 +24,12 @@ interface LessonOption {
 
 export default function DailyAttendance() {
   const { t } = useLanguage();
+  // ?date=&lesson= lets the Calendar open this page on a specific lesson.
+  const [searchParams] = useSearchParams();
+  const requestedLesson = searchParams.get('lesson') || '';
   const [selectedClass, setSelectedClass] = useState('');
   const [selectedDate, setSelectedDate] = useState(
-    new Date().toISOString().slice(0, 10)
+    searchParams.get('date') || new Date().toISOString().slice(0, 10)
   );
 
   const [lessons, setLessons] = useState<LessonOption[]>([]);
@@ -87,7 +91,9 @@ export default function DailyAttendance() {
     });
 
     setLessons(mapped);
-    setSelectedClass(mapped[0]?.id || '');
+    setSelectedClass(
+      mapped.find((lesson) => lesson.id === requestedLesson)?.id || mapped[0]?.id || ''
+    );
     setLoadingLessons(false);
   }
 

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
+import { canAccessPath } from '../../utils/permissions';
 import {
   ChevronLeft,
   ChevronRight,
@@ -169,6 +170,8 @@ export default function UnifiedCalendar() {
   // just fail.
   const canManageEvents =
     currentUser.role === 'super_admin' || currentUser.role === 'admin';
+
+  const canTakeAttendance = canAccessPath(currentUser.role, '/app/attendance/daily');
 
   const [currentDate, setCurrentDate] = useState(new Date());
   const [view, setView] = useState<'month' | 'week'>('month');
@@ -793,6 +796,7 @@ export default function UnifiedCalendar() {
                       : undefined
                   }
                   onRequestReschedule={openRescheduleModal}
+                  canTakeAttendance={canTakeAttendance}
                 />
               ))}
           </div>
@@ -1075,9 +1079,11 @@ function DayDetailCard({
   isStudentView,
   rescheduleStatus,
   onRequestReschedule,
+  canTakeAttendance,
 }: {
   item: CalendarItem;
   isStudentView: boolean;
+  canTakeAttendance: boolean;
   rescheduleStatus?: string;
   onRequestReschedule: (item: CalendarItem) => void;
 }) {
@@ -1117,6 +1123,17 @@ function DayDetailCard({
       <p className="text-[11px] text-[#6b6b6b] mt-2">
         {t('unifiedCalendar.statusLabel', { status: getStatusLabel(item.status, t) })}
       </p>
+
+      {canTakeAttendance && item.type === 'class' && (
+        <div className="mt-3 pt-3 border-t border-[rgba(40,67,66,0.1)]">
+          <Link
+            to={`/app/attendance/daily?date=${item.date}&lesson=${item.id.replace(/^class-/, '')}`}
+            className="inline-block text-xs px-3 py-1.5 rounded-lg bg-[#284342] text-[#e9da95] hover:opacity-90 transition-opacity"
+          >
+            {t('unifiedCalendar.takeAttendance')}
+          </Link>
+        </div>
+      )}
 
       {canRequestReschedule && (
         <div className="mt-3 pt-3 border-t border-[rgba(40,67,66,0.1)]">

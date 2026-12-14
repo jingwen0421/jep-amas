@@ -1028,6 +1028,8 @@ const zh: Record<string, string> = {
 
   // ==================== Payments: Installments ====================
   'payments.installments.titleStudent': '我的分期付款',
+  'payments.installments.filteredFor': '仅显示 {name} 的分期',
+  'payments.installments.showAll': '显示全部',
   'payments.installments.title': '分期付款',
   'payments.installments.subtitleStudent': '查看您的分期付款计划及到期日期。',
   'payments.installments.subtitle': '追踪并管理分期付款计划',
@@ -1311,6 +1313,7 @@ const zh: Record<string, string> = {
   'unifiedCalendar.scheduleClassOnDay': '在此日安排课程',
   'unifiedCalendar.addEventOnDay': '在此日添加活动',
   'unifiedCalendar.nothingScheduled': '这一天没有任何安排。',
+  'unifiedCalendar.takeAttendance': '点名',
   'unifiedCalendar.requestReschedule': '申请改期',
   'unifiedCalendar.reason': '原因',
   'unifiedCalendar.reasonPlaceholder': '请说明您需要改期的原因？',

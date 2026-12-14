@@ -294,7 +294,7 @@ export default function OutstandingBalances() {
                             </button>
 
                             <button
-                              onClick={() => navigate('/app/payments/installments')}
+                              onClick={() => navigate(`/app/payments/installments?student=${balance.studentId}`)}
                               className="p-2 hover:bg-[#e9da95]/20 rounded-lg transition-colors"
                               title={t('payments.installments.recordPayment')}
                             >

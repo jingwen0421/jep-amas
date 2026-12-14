@@ -10,8 +10,7 @@ import {
   CalendarDays,
   ClipboardCheck,
   PartyPopper,
-  RefreshCw,
-  CreditCard,
+    CreditCard,
   Briefcase,
   Award,
   MessageSquare,
@@ -133,25 +132,15 @@ export default function Layout() {
           icon: <CalendarDays size={20} />,
         },
         {
-          id: 'reschedule-requests',
-          label: t('nav.rescheduleRequests'),
-          path: '/app/reschedule-requests',
-          icon: <RefreshCw size={20} />,
-        },
-        {
-          id: 'events',
-          label: t('nav.events'),
-          path: '/app/events',
-          icon: <PartyPopper size={20} />,
-        },
-        {
           id: 'classes',
           label: t('nav.classes'),
           icon: <Calendar size={20} />,
           children: [
             { id: 'classes-scheduling', label: t('nav.scheduling'), path: '/app/classes/scheduling', icon: null },
-            { id: 'classes-allocation', label: t('nav.classroomAllocation'), path: '/app/classes/allocation', icon: null },
+            { id: 'reschedule-requests', label: t('nav.rescheduleRequests'), path: '/app/reschedule-requests', icon: null },
+            { id: 'attendance-makeup', label: t('nav.makeupClasses'), path: '/app/attendance/makeup', icon: null },
             { id: 'classes-teacher-availability', label: t('nav.teacherAvailability'), path: '/app/appointments/availability', icon: null },
+            { id: 'classes-allocation', label: t('nav.classroomAllocation'), path: '/app/classes/allocation', icon: null },
           ],
         },
         {
@@ -160,9 +149,14 @@ export default function Layout() {
           icon: <ClipboardCheck size={20} />,
           children: [
             { id: 'attendance-daily', label: t('nav.dailyAttendance'), path: '/app/attendance/daily', icon: null },
-            { id: 'attendance-makeup', label: t('nav.makeupClasses'), path: '/app/attendance/makeup', icon: null },
             { id: 'attendance-reports', label: t('nav.attendanceReports'), path: '/app/attendance/reports', icon: null },
           ],
+        },
+        {
+          id: 'events',
+          label: t('nav.events'),
+          path: '/app/events',
+          icon: <PartyPopper size={20} />,
         },
       ],
     },
@@ -175,8 +169,9 @@ export default function Layout() {
           label: t('nav.students'),
           icon: <Users size={20} />,
           children: [
+            // Registration is reached from the "Register" button on the
+            // Student List, so it no longer needs its own menu entry.
             { id: 'students-list', label: t('nav.studentList'), path: '/app/students/list', icon: null },
-            { id: 'students-registration', label: t('nav.registration'), path: '/app/students/registration', icon: null },
             { id: 'students-approval', label: t('nav.approval'), path: '/app/students/approval', icon: null },
             { id: 'students-progress', label: t('nav.progress'), path: '/app/students/progress', icon: null },
           ],
@@ -200,16 +195,17 @@ export default function Layout() {
             { id: 'certificates-attendance', label: t('nav.fullAttendance'), path: '/app/certificates/attendance', icon: null },
           ],
         },
-      ],
-    },
-    {
-      id: 'courses-section',
-      title: t('section.courses'),
-      items: [
-        { id: 'courses-categories', label: t('nav.categories'), path: '/app/courses/categories', icon: <BookOpen size={20} /> },
-        { id: 'courses-list', label: t('nav.courseList'), path: '/app/courses/list', icon: <BookOpen size={20} /> },
-        { id: 'courses-batches', label: t('nav.classBatches'), path: '/app/courses/batches', icon: <BookOpen size={20} /> },
-        { id: 'courses-lessons', label: t('nav.courseModules'), path: '/app/courses/lessons', icon: <BookOpen size={20} /> },
+        {
+          id: 'courses',
+          label: t('nav.courses'),
+          icon: <BookOpen size={20} />,
+          children: [
+            { id: 'courses-list', label: t('nav.courseList'), path: '/app/courses/list', icon: null },
+            { id: 'courses-batches', label: t('nav.classBatches'), path: '/app/courses/batches', icon: null },
+            { id: 'courses-lessons', label: t('nav.courseModules'), path: '/app/courses/lessons', icon: null },
+            { id: 'courses-categories', label: t('nav.categories'), path: '/app/courses/categories', icon: null },
+          ],
+        },
       ],
     },
     {
@@ -221,10 +217,11 @@ export default function Layout() {
           label: t('nav.payments'),
           icon: <CreditCard size={20} />,
           children: [
-            { id: 'payments-plans', label: t('nav.paymentPlans'), path: '/app/payments/plans', icon: null },
-            { id: 'payments-installments', label: t('nav.installments'), path: '/app/payments/installments', icon: null },
-            { id: 'payments-receipts', label: t('nav.receipts'), path: '/app/payments/receipts', icon: null },
+            // Ordered by the daily job: who owes -> collect -> plans -> receipts.
             { id: 'payments-outstanding', label: t('nav.outstandingBalances'), path: '/app/payments/outstanding', icon: null },
+            { id: 'payments-installments', label: t('nav.installments'), path: '/app/payments/installments', icon: null },
+            { id: 'payments-plans', label: t('nav.paymentPlans'), path: '/app/payments/plans', icon: null },
+            { id: 'payments-receipts', label: t('nav.receipts'), path: '/app/payments/receipts', icon: null },
           ],
         },
       ],
@@ -245,10 +242,17 @@ export default function Layout() {
       id: 'communication',
       title: t('section.communication'),
       items: [
-        { id: 'comms-whatsapp', label: t('nav.whatsapp'), path: '/app/communications/whatsapp', icon: <MessageSquare size={20} /> },
-        { id: 'comms-email', label: t('nav.email'), path: '/app/communications/email', icon: <MessageSquare size={20} /> },
-        { id: 'comms-broadcast', label: t('nav.broadcast'), path: '/app/communications/broadcast', icon: <MessageSquare size={20} /> },
-        { id: 'comms-templates', label: t('nav.templates'), path: '/app/communications/templates', icon: <MessageSquare size={20} /> },
+        {
+          id: 'communications',
+          label: t('nav.communication'),
+          icon: <MessageSquare size={20} />,
+          children: [
+            { id: 'comms-whatsapp', label: t('nav.whatsapp'), path: '/app/communications/whatsapp', icon: null },
+            { id: 'comms-email', label: t('nav.email'), path: '/app/communications/email', icon: null },
+            { id: 'comms-broadcast', label: t('nav.broadcast'), path: '/app/communications/broadcast', icon: null },
+            { id: 'comms-templates', label: t('nav.templates'), path: '/app/communications/templates', icon: null },
+          ],
+        },
       ],
     },
     {
@@ -358,6 +362,14 @@ export default function Layout() {
       items: filterNavItemsByRole(section.items),
     }))
     .filter((section) => section.items.length > 0);
+
+  // Pages that belong to the same job (e.g. all Payments pages) are shown as
+  // tabs above the page, so moving between them doesn't need the sidebar.
+  const moduleTabs: NavItem[] =
+    filteredNavigationSections
+      .flatMap((section) => section.items)
+      .find((item) => item.children?.some((child) => isActive(child.path!)))
+      ?.children ?? [];
 
   const activeNavPath = location.pathname;
   const liquid = useLiquidHighlight(navRef, activeNavPath, [
@@ -603,6 +615,23 @@ export default function Layout() {
         </div>
 
         <div className="p-6 lg:p-8">
+          {moduleTabs.length > 1 && (
+            <div className="jep-module-tabs mb-6 -mt-2 flex gap-1 overflow-x-auto border-b border-[rgba(40,67,66,0.12)]">
+              {moduleTabs.map((tab) => (
+                <Link
+                  key={tab.id}
+                  to={tab.path!}
+                  className={`whitespace-nowrap px-4 py-2.5 text-sm border-b-2 -mb-px transition-colors ${
+                    isActive(tab.path!)
+                      ? 'border-[#284342] text-[#284342]'
+                      : 'border-transparent text-[#6b6b6b] hover:text-[#284342]'
+                  }`}
+                >
+                  {tab.label}
+                </Link>
+              ))}
+            </div>
+          )}
           <Outlet />
         </div>
       </main>

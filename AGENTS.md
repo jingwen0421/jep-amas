@@ -1,5 +1,9 @@
-<!-- BEGIN:nextjs-agent-rules -->
-# This is NOT the Next.js you know
+# Project notes for AI agents
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
-<!-- END:nextjs-agent-rules -->
+This is a **Vite + React 18 + React Router 7** app (not Next.js), backed by Supabase.
+
+- Routes: `src/app/routes.tsx`. Sidebar + module tabs: `src/app/components/Layout.tsx`.
+- Role access: `src/app/utils/permissions.ts` (`ROLE_ACCESS`, `canAccessPath`).
+- UI text lives in `src/app/i18n/en.ts` and `zh.ts`; `npm run build` fails unless both have the same keys.
+- Pages that hand off to each other use query params (e.g. `/app/attendance/daily?date=&lesson=`,
+  `/app/payments/installments?student=`) instead of making the user search again.
