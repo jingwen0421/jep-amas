@@ -5,6 +5,7 @@ import { supabase } from '../../lib/supabase';
 import { getCurrentUser } from '../../utils/session';
 import { canAccessPath } from '../../utils/permissions';
 import { useLanguage } from '../../context/LanguageContext';
+import { getCurrentTeacherId } from '../../utils/teacherAccess';
 import { fetchStaffOptions, localDate, localTime, StaffOption } from '../../utils/staff';
 
 // One screen for the whole day: a row per person (or per room), every
@@ -112,8 +113,19 @@ export default function DayPlanner() {
     searchParams.get('by') === 'room' ? 'room' : 'staff'
   );
 
-  const [events, setEvents] = useState<CalEvent[]>([]);
-  const [staff, setStaff] = useState<StaffOption[]>([]);
+  const [allEvents, setEvents] = useState<CalEvent[]>([]);
+  const [allStaff, setStaff] = useState<StaffOption[]>([]);
+  // Teachers and MUAs start on their own lane only; "Everyone" shows the
+  // whole academy.
+  const isStaffRole = ['teacher', 'assistant_teacher'].includes(currentUser.role);
+  const [myTeacherId, setMyTeacherId] = useState('');
+  const [onlyMe, setOnlyMe] = useState(searchParams.get('who') ? searchParams.get('who') === 'me' : isStaffRole);
+  const mine = onlyMe && !!myTeacherId;
+  const events = useMemo(
+    () => (mine ? allEvents.filter((e) => e.teacher_id === myTeacherId) : allEvents),
+    [allEvents, mine, myTeacherId]
+  );
+  const staff = useMemo(() => (mine ? allStaff.filter((s) => s.id === myTeacherId) : allStaff), [allStaff, mine, myTeacherId]);
   const [rooms, setRooms] = useState<{ id: string; name: string }[]>([]);
   const [unconfirmed, setUnconfirmed] = useState<Set<string>>(new Set());
   const [pendingReschedules, setPendingReschedules] = useState(0);
@@ -137,6 +149,7 @@ export default function DayPlanner() {
 
   useEffect(() => {
     fetchStaffOptions().then(setStaff);
+    if (isStaffRole) getCurrentTeacherId().then((id) => setMyTeacherId(id || ''));
     supabase
       .from('classrooms')
       .select('id, room_name')
@@ -188,6 +201,14 @@ export default function DayPlanner() {
   function setDay(value: string) {
     const next = new URLSearchParams(searchParams);
     next.set('date', value);
+    setSearchParams(next, { replace: true });
+    setSlot(null);
+  }
+
+  function chooseWho(me: boolean) {
+    setOnlyMe(me);
+    const next = new URLSearchParams(searchParams);
+    next.set('who', me ? 'me' : 'all');
     setSearchParams(next, { replace: true });
     setSlot(null);
   }
@@ -546,6 +567,12 @@ export default function DayPlanner() {
             </Link>
           )}
         </div>
+        {myTeacherId && (
+          <div className="flex gap-1 p-1 rounded-lg border border-[rgba(40,67,66,0.12)]">
+            <button className={seg(onlyMe)} onClick={() => chooseWho(true)}>{t('planner.onlyMe')}</button>
+            <button className={seg(!onlyMe)} onClick={() => chooseWho(false)}>{t('planner.everyone')}</button>
+          </div>
+        )}
         <div className="flex gap-1 p-1 rounded-lg border border-[rgba(40,67,66,0.12)]">
           <button className={seg(groupBy === 'staff')} onClick={() => chooseGroup('staff')}>{t('planner.byStaff')}</button>
           <button className={seg(groupBy === 'room')} onClick={() => chooseGroup('room')}>{t('planner.byRoom')}</button>

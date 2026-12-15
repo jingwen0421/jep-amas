@@ -103,6 +103,9 @@ export default function Layout() {
   // Menu grouped by the daily job. Every page is still here; pages that
   // belong to one job are children of one item and show as tabs above the
   // page (see moduleTabs below), so staff rarely need the sidebar.
+  const currentRole = localStorage.getItem('userRole') || 'student';
+  const isTeacher = currentRole === 'teacher' || currentRole === 'assistant_teacher';
+
   const navigationSections: NavSection[] = [
     {
       id: 'general',
@@ -110,7 +113,7 @@ export default function Layout() {
       items: [
         {
           id: 'dashboard',
-          label: t('nav.today'),
+          label: isTeacher ? t('nav.myDay') : t('nav.today'),
           path: '/app/dashboard',
           icon: <LayoutDashboard size={20} />,
         },
@@ -147,14 +150,23 @@ export default function Layout() {
           children: [
             { id: 'day-planner', label: t('nav.dayPlanner'), path: '/app/schedule', icon: null },
             { id: 'calendar', label: t('nav.calendar'), path: '/app/calendar', icon: null },
-            { id: 'makeup-bookings', label: t('nav.makeupBookings'), path: '/app/makeup-bookings', icon: null },
-            { id: 'classes-scheduling', label: t('nav.classes'), path: '/app/classes/scheduling', icon: null },
+            { id: 'makeup-bookings', label: isTeacher ? t('nav.myMakeupJobs') : t('nav.makeupBookings'), path: '/app/makeup-bookings', icon: null },
+            { id: 'classes-allocation', label: t('nav.rooms'), path: '/app/classes/allocation', icon: null },
+            { id: 'events', label: t('nav.events'), path: '/app/events', icon: null },
+          ],
+        },
+        {
+          // Everything about running a class, in the order a class happens:
+          // schedule it -> take attendance -> make-up / reschedule -> reports.
+          id: 'classes',
+          label: t('nav.classes'),
+          icon: <ClipboardCheck size={20} />,
+          children: [
+            { id: 'classes-scheduling', label: t('nav.classSchedule'), path: '/app/classes/scheduling', icon: null },
             { id: 'attendance-daily', label: t('nav.dailyAttendance'), path: '/app/attendance/daily', icon: null },
             { id: 'attendance-makeup', label: t('nav.makeupClasses'), path: '/app/attendance/makeup', icon: null },
             { id: 'reschedule-requests', label: t('nav.rescheduleRequests'), path: '/app/reschedule-requests', icon: null },
-            { id: 'classes-teacher-availability', label: t('nav.teacherAvailability'), path: '/app/appointments/availability', icon: null },
-            { id: 'classes-allocation', label: t('nav.rooms'), path: '/app/classes/allocation', icon: null },
-            { id: 'events', label: t('nav.events'), path: '/app/events', icon: null },
+            { id: 'classes-teacher-availability', label: isTeacher ? t('nav.myAvailability') : t('nav.teacherAvailability'), path: '/app/appointments/availability', icon: null },
             { id: 'attendance-reports', label: t('nav.attendanceReports'), path: '/app/attendance/reports', icon: null },
           ],
         },
@@ -181,9 +193,18 @@ export default function Layout() {
           label: t('nav.studentWork'),
           icon: <Award size={20} />,
           children: [
-            { id: 'portfolio-gallery', label: t('nav.gallery'), path: '/app/portfolio/gallery', icon: null },
-            { id: 'portfolio-submissions', label: t('nav.submissions'), path: '/app/portfolio/submissions', icon: null },
-            { id: 'portfolio-feedback', label: t('nav.feedback'), path: '/app/portfolio/feedback', icon: null },
+            // Teachers' main job here is reviewing work, so it comes first.
+            ...(isTeacher
+              ? [
+                  { id: 'portfolio-feedback', label: t('nav.reviewWork'), path: '/app/portfolio/feedback', icon: null },
+                  { id: 'portfolio-submissions', label: t('nav.submissions'), path: '/app/portfolio/submissions', icon: null },
+                  { id: 'portfolio-gallery', label: t('nav.gallery'), path: '/app/portfolio/gallery', icon: null },
+                ]
+              : [
+                  { id: 'portfolio-gallery', label: t('nav.gallery'), path: '/app/portfolio/gallery', icon: null },
+                  { id: 'portfolio-submissions', label: t('nav.submissions'), path: '/app/portfolio/submissions', icon: null },
+                  { id: 'portfolio-feedback', label: t('nav.feedback'), path: '/app/portfolio/feedback', icon: null },
+                ]),
             { id: 'certificates-completion', label: t('nav.completionCertificates'), path: '/app/certificates/completion', icon: null },
             { id: 'certificates-attendance', label: t('nav.attendanceCertificates'), path: '/app/certificates/attendance', icon: null },
           ],

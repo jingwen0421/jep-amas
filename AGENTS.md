@@ -15,3 +15,11 @@ This is a **Vite + React 18 + React Router 7** app (not Next.js), backed by Supa
   makeup_classes, event_occurrences — see `DRAG_RULES`), never `calendar_events`; DB triggers sync it.
 - `/app/customers` (`pages/customers/AllCustomers.tsx`) merges students, crm_leads, makeup clients,
   room renters and stock buyers client-side, matching people by the last 9 phone digits, else by name.
+- Teacher home (`components/dashboard/TeacherDashboard.tsx`) is one "My Day" board: a "waiting for you" row
+  (confirm classes, work to review, reschedule requests, availability) plus `TodayBoard teacherId=` (own jobs,
+  own classes via `classesSlot`). The day planner starts teachers on "Only me" (`?who=me|all`).
+- Google Drive: `supabase/migrations/20261216000000_google_drive_ready.sql` adds `integration_settings`
+  (one Drive folder per area: student_work, customers, makeup_jobs, stock, documents) and `external_links`
+  (link any record to a Drive file). Settings -> Google Drive edits them. `supabase/functions/drive-sync`
+  is the source of the deployed function; it reads the student_work folder from settings (falls back to the
+  `DRIVE_ROOT_FOLDER_ID` secret) and answers `{ action: 'status' }` without changing anything.

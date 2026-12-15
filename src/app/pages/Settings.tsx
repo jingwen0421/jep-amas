@@ -1,6 +1,7 @@
 import NotificationSettings from '../components/settings/NotificationSettings';
 import MessageTemplateEditor from '../components/settings/MessageTemplateEditor';
 import AboutSystem from '../components/settings/AboutSystem';
+import GoogleDriveSettings from '../components/settings/GoogleDriveSettings';
 import { useLanguage } from '../context/LanguageContext';
 
 export default function Settings() {
@@ -17,6 +18,8 @@ export default function Settings() {
       <NotificationSettings />
 
       <MessageTemplateEditor />
+
+      <GoogleDriveSettings />
 
       <AboutSystem />
     </div>

@@ -23,7 +23,14 @@ interface Ev {
   teacher_id: string | null;
 }
 
-export default function TodayBoard() {
+// With teacherId the board shows only that person's makeup jobs, and
+// classesSlot (the teacher's own class list) takes the place of the
+// academy-wide classes card. Rooms stay academy-wide so they can still see
+// what is free.
+export default function TodayBoard({
+  teacherId,
+  classesSlot,
+}: { teacherId?: string; classesSlot?: React.ReactNode } = {}) {
   const { t } = useLanguage();
   const role = getCurrentUser().role;
   const can = (p: string) => canAccessPath(role, p);
@@ -95,7 +102,9 @@ export default function TodayBoard() {
   }
 
   const classes = events.filter((e) => e.source_table === 'lessons' || e.source_table === 'makeup_classes');
-  const jobs = events.filter((e) => e.source_table === 'service_bookings');
+  const jobs = events.filter(
+    (e) => e.source_table === 'service_bookings' && (!teacherId || e.teacher_id === teacherId)
+  );
   const busyNow = (roomId: string) =>
     events.find((e) => e.venue_id === roomId && new Date(e.starts_at) <= now && now < new Date(e.ends_at));
   const nextIn = (roomId: string) =>
@@ -119,17 +128,19 @@ export default function TodayBoard() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between flex-wrap gap-2">
-        <h2 className="text-xl text-[#284342]">{t('today.title')}</h2>
-        {can('/app/schedule') && (
-          <Link to="/app/schedule" className="text-sm px-4 py-2 rounded-lg bg-[#284342] text-[#e9da95] hover:bg-[#1a2f2e]">
-            {t('today.openPlanner')}
-          </Link>
-        )}
-      </div>
+      {!teacherId && (
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <h2 className="text-xl text-[#284342]">{t('today.title')}</h2>
+          {can('/app/schedule') && (
+            <Link to="/app/schedule" className="text-sm px-4 py-2 rounded-lg bg-[#284342] text-[#e9da95] hover:bg-[#1a2f2e]">
+              {t('today.openPlanner')}
+            </Link>
+          )}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div className={card}>
+        {classesSlot ?? (<div className={card}>
           {head(<ClipboardCheck size={18} />, t('today.classes', { count: classes.length }), '/app/schedule')}
           {classes.length === 0 && empty(t('today.noClasses'))}
           <div className="space-y-2">
@@ -153,7 +164,7 @@ export default function TodayBoard() {
               </div>
             ))}
           </div>
-        </div>
+        </div>)}
 
         <div className={card}>
           {head(<Sparkles size={18} />, t('today.makeupJobs', { count: jobs.length }), '/app/makeup-bookings')}
