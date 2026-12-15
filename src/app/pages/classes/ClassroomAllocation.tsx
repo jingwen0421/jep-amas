@@ -12,10 +12,12 @@ import {
   Save,
   Settings2,
 } from 'lucide-react';
+import { useSearchParams } from 'react-router';
 import { supabase } from '../../lib/supabase';
 import { getCurrentUser } from '../../utils/session';
 import { useLanguage } from '../../context/LanguageContext';
 import { useConfirm } from '../../context/ConfirmDialogContext';
+import { localDate } from '../../utils/staff';
 
 interface Classroom {
   id: string;
@@ -50,8 +52,9 @@ export default function ClassroomAllocation() {
   const canManage =
     currentUser.role === 'super_admin' || currentUser.role === 'admin';
 
+  const [searchParams, setSearchParams] = useSearchParams();
   const [selectedDate, setSelectedDate] = useState(
-    new Date().toISOString().slice(0, 10)
+    searchParams.get('date') || localDate()
   );
   const [classrooms, setClassrooms] = useState<Classroom[]>([]);
   const [bookings, setBookings] = useState<RoomBooking[]>([]);
@@ -62,11 +65,14 @@ export default function ClassroomAllocation() {
     classroomId: '',
     renterName: '',
     renterContact: '',
-    date: new Date().toISOString().slice(0, 10),
+    date: localDate(),
     startTime: '',
     endTime: '',
     price: '',
+    deposit: '',
     notes: '',
+    repeatWeeks: '1',
+    saveRenter: true,
   });
   const [savingBooking, setSavingBooking] = useState(false);
   const [bookingError, setBookingError] = useState<string | null>(null);
@@ -77,6 +83,26 @@ export default function ClassroomAllocation() {
   const [roomForm, setRoomForm] = useState({ id: '', name: '', capacity: '' });
   const [savingRoom, setSavingRoom] = useState(false);
   const [roomError, setRoomError] = useState<string | null>(null);
+
+  // Quick add from the day planner: ?new=1&date=&time=&room=
+  useEffect(() => {
+    if (searchParams.get('new') !== '1' || !canManage) return;
+    const time = searchParams.get('time') || '';
+    const end = time ? String(Math.min(23, Number(time.slice(0, 2)) + 2)).padStart(2, '0') + time.slice(2) : '';
+    setBookingForm((prev) => ({
+      ...prev,
+      classroomId: searchParams.get('room') || '',
+      date: searchParams.get('date') || prev.date,
+      startTime: time,
+      endTime: end,
+    }));
+    setBookingError(null);
+    setShowBookingModal(true);
+    const next = new URLSearchParams(searchParams);
+    ['new', 'time', 'room'].forEach((k) => next.delete(k));
+    setSearchParams(next, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
 
   useEffect(() => {
     fetchClassrooms();
@@ -118,8 +144,9 @@ export default function ClassroomAllocation() {
 
     setLoading(true);
 
-    const dayStart = `${selectedDate}T00:00:00`;
-    const dayEnd = `${selectedDate}T23:59:59`;
+    // Local-day bounds (times are stored as timestamptz).
+    const dayStart = new Date(`${selectedDate}T00:00:00`).toISOString();
+    const dayEnd = new Date(`${selectedDate}T23:59:59`).toISOString();
 
     const { data, error } = await supabase
       .from('calendar_events')
@@ -157,7 +184,7 @@ export default function ClassroomAllocation() {
 
   function roomStatusNow(classroomId: string): 'Occupied' | 'Available' {
     const now = new Date();
-    const isToday = selectedDate === new Date().toISOString().slice(0, 10);
+    const isToday = selectedDate === localDate();
     if (!isToday) return 'Available';
 
     const current = bookings.find(
@@ -264,31 +291,62 @@ export default function ClassroomAllocation() {
       return;
     }
 
-    const startsAt = `${bookingForm.date}T${bookingForm.startTime}:00`;
-    const endsAt = `${bookingForm.date}T${bookingForm.endTime}:00`;
-
-    if (endsAt <= startsAt) {
+    if (bookingForm.endTime <= bookingForm.startTime) {
       setBookingError(t('classroomAllocation.error.endAfterStart'));
       return;
     }
 
+    // Repeat weekly: one row per week, so each date is clash-checked by the DB.
+    const weeks = Math.max(1, Math.min(52, Number(bookingForm.repeatWeeks) || 1));
+    const rows = Array.from({ length: weeks }, (_, i) => {
+      const d = new Date(`${bookingForm.date}T12:00:00`);
+      d.setDate(d.getDate() + i * 7);
+      const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      return {
+        classroom_id: bookingForm.classroomId,
+        renter_name: bookingForm.renterName.trim(),
+        renter_contact: bookingForm.renterContact.trim() || null,
+        starts_at: new Date(`${ymd}T${bookingForm.startTime}:00`).toISOString(),
+        ends_at: new Date(`${ymd}T${bookingForm.endTime}:00`).toISOString(),
+        price: bookingForm.price ? Number(bookingForm.price) : null,
+        ...(i === 0 && bookingForm.deposit ? { deposit: Number(bookingForm.deposit) } : {}),
+        notes: bookingForm.notes.trim() || null,
+        created_by: currentUser.id || null,
+        _date: ymd,
+      };
+    });
+
     setSavingBooking(true);
 
-    const { error } = await supabase.from('room_rentals').insert({
-      classroom_id: bookingForm.classroomId,
-      renter_name: bookingForm.renterName.trim(),
-      renter_contact: bookingForm.renterContact.trim() || null,
-      starts_at: startsAt,
-      ends_at: endsAt,
-      price: bookingForm.price ? Number(bookingForm.price) : null,
-      notes: bookingForm.notes.trim() || null,
-      created_by: currentUser.id || null,
-    });
+    const failed: string[] = [];
+    let saved = 0;
+    for (const { _date, ...row } of rows) {
+      const { error } = await supabase.from('room_rentals').insert(row);
+      if (error) failed.push(`${_date}: ${error.message}`);
+      else saved += 1;
+    }
+
+    if (saved > 0 && bookingForm.saveRenter) {
+      const { error: leadError } = await supabase.from('crm_leads').insert({
+        name: bookingForm.renterName.trim(),
+        phone: bookingForm.renterContact.trim(),
+        source: 'Other',
+        status: 'Converted',
+        owner_id: null,
+        note: t('classroomAllocation.renterNote'),
+        customer_tags: ['room_renter'],
+        interested_in: ['room_rental'],
+      });
+      if (leadError) console.warn('Rental saved; renter not added to customers:', leadError.message);
+    }
 
     setSavingBooking(false);
 
-    if (error) {
-      setBookingError(error.message);
+    if (failed.length) {
+      setBookingError(
+        (saved ? t('classroomAllocation.partialSaved', { count: saved }) + ' ' : '') + failed.join(' · ')
+      );
+      if (saved) fetchBookings();
       return;
     }
 
@@ -297,11 +355,14 @@ export default function ClassroomAllocation() {
       classroomId: '',
       renterName: '',
       renterContact: '',
-      date: new Date().toISOString().slice(0, 10),
+      date: localDate(),
       startTime: '',
       endTime: '',
       price: '',
+      deposit: '',
       notes: '',
+      repeatWeeks: '1',
+      saveRenter: true,
     });
 
     if (bookingForm.date === selectedDate) {
@@ -708,6 +769,50 @@ export default function ClassroomAllocation() {
                   />
                 </div>
               </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm text-[#284342] mb-2">
+                    {t('classroomAllocation.depositOptional')}
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={bookingForm.deposit}
+                    onChange={(e) =>
+                      setBookingForm((prev) => ({ ...prev, deposit: e.target.value }))
+                    }
+                    className="w-full px-4 py-3 rounded-lg border border-[rgba(40,67,66,0.2)]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm text-[#284342] mb-2">
+                    {t('classroomAllocation.repeatWeeks')}
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="52"
+                    value={bookingForm.repeatWeeks}
+                    onChange={(e) =>
+                      setBookingForm((prev) => ({ ...prev, repeatWeeks: e.target.value }))
+                    }
+                    className="w-full px-4 py-3 rounded-lg border border-[rgba(40,67,66,0.2)]"
+                  />
+                </div>
+              </div>
+
+              <label className="flex items-center gap-2 text-sm text-[#284342]">
+                <input
+                  type="checkbox"
+                  checked={bookingForm.saveRenter}
+                  onChange={(e) =>
+                    setBookingForm((prev) => ({ ...prev, saveRenter: e.target.checked }))
+                  }
+                />
+                {t('classroomAllocation.saveRenter')}
+              </label>
 
               <div>
                 <label className="block text-sm text-[#284342] mb-2">

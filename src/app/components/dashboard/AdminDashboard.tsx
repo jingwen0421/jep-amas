@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useLanguage } from '../../context/LanguageContext';
+import TodayBoard from './TodayBoard';
 
 interface TodayClass {
   id: string;
@@ -344,6 +345,8 @@ export default function AdminDashboard() {
           {t('dashboard.welcome')}
         </p>
       </div>
+
+      <TodayBoard />
 
       {loading && (
         <div className="bg-white rounded-xl p-6 border border-[rgba(40,67,66,0.1)] text-[#6b6b6b]">

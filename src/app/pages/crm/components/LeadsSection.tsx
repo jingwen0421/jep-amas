@@ -84,6 +84,15 @@ function statusLabel(status: string, t: (key: string) => string) {
   }
 }
 
+// What the customer wants, and what kind of customer they are. A person
+// can be several at once (e.g. a student who also buys products).
+const INTERESTS = ["course", "makeup_service", "products", "room_rental"];
+const CUSTOMER_TAGS = ["student", "makeup_customer", "product_buyer", "room_renter", "vip"];
+
+function toggle(list: string[] = [], value: string) {
+  return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
+}
+
 function sourceLabel(source: string, t: (key: string) => string) {
   const key = SOURCE_KEYS[source];
   return key ? t(key) : source || "-";
@@ -103,6 +112,7 @@ export default function LeadsSection({
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
   const [sourceFilter, setSourceFilter] = useState("All");
+  const [tagFilter, setTagFilter] = useState("All");
   const [showUnassigned, setShowUnassigned] = useState(false);
 
   const [showModal, setShowModal] = useState(false);
@@ -116,6 +126,8 @@ export default function LeadsSection({
     owner_id: "",
     status: "New",
     note: "",
+    interested_in: [] as string[],
+    customer_tags: [] as string[],
   });
 
   function openAdd() {
@@ -128,6 +140,8 @@ export default function LeadsSection({
       owner_id: isAdmin ? "" : currentUser.id,
       status: "New",
       note: "",
+      interested_in: [],
+      customer_tags: [],
     });
 
     setShowModal(true);
@@ -143,6 +157,8 @@ export default function LeadsSection({
       owner_id: lead.owner_id,
       status: lead.status,
       note: lead.note || "",
+      interested_in: lead.interested_in || [],
+      customer_tags: lead.customer_tags || [],
     });
 
     setShowModal(true);
@@ -154,12 +170,21 @@ export default function LeadsSection({
       return;
     }
 
+    // Only send the new tag fields when used, so saving still works on a
+    // database that hasn't had the 2026-12-15 migration applied yet.
+    const payload: any = { ...form };
+    const hasTagColumns = leads.some((l: any) => Array.isArray(l.customer_tags));
+    if (!hasTagColumns && !form.interested_in.length && !form.customer_tags.length) {
+      delete payload.interested_in;
+      delete payload.customer_tags;
+    }
+
     try {
       if (editing) {
-        await updateLead(editing.id, form);
+        await updateLead(editing.id, payload);
       } else {
         await createLead({
-          ...form,
+          ...payload,
           owner_id: isAdmin ? form.owner_id : currentUser.id,
         });
       }
@@ -200,7 +225,13 @@ export default function LeadsSection({
 
     const sourceMatch = sourceFilter === "All" || lead.source === sourceFilter;
 
-    return searchMatch && statusMatch && unassignedMatch && sourceMatch;
+    const tagMatch =
+      tagFilter === "All" ||
+      (tagFilter === "potential"
+        ? !(lead.customer_tags || []).length && lead.status !== "Converted"
+        : (lead.customer_tags || []).includes(tagFilter));
+
+    return searchMatch && statusMatch && unassignedMatch && sourceMatch && tagMatch;
   });
 
   // How many leads came from each source, busiest first, so staff can see
@@ -290,6 +321,20 @@ export default function LeadsSection({
           ))}
         </select>
 
+        <select
+          className="border rounded-xl px-4 py-3"
+          value={tagFilter}
+          onChange={(e) => setTagFilter(e.target.value)}
+        >
+          <option value="All">{t('crm.tag.all')}</option>
+          <option value="potential">{t('crm.tag.potential')}</option>
+          {CUSTOMER_TAGS.map((tag) => (
+            <option key={tag} value={tag}>
+              {t(`crm.tag.${tag}`)}
+            </option>
+          ))}
+        </select>
+
         {isAdmin && (
           <button
             onClick={() => setShowUnassigned(!showUnassigned)}
@@ -336,7 +381,23 @@ export default function LeadsSection({
           <tbody>
             {filtered.map((lead: any) => (
               <tr key={lead.id} className="border-t hover:bg-gray-50">
-                <td className="p-4 truncate">{lead.name}</td>
+                <td className="p-4">
+                  <div className="truncate">{lead.name}</div>
+                  {((lead.customer_tags || []).length > 0 || (lead.interested_in || []).length > 0) && (
+                    <div className="flex flex-wrap gap-1 mt-1">
+                      {(lead.customer_tags || []).map((tag: string) => (
+                        <span key={tag} className="text-[11px] px-2 py-0.5 rounded-full bg-[#284342] text-[#e9da95]">
+                          {t(`crm.tag.${tag}`)}
+                        </span>
+                      ))}
+                      {(lead.interested_in || []).map((i: string) => (
+                        <span key={i} className="text-[11px] px-2 py-0.5 rounded-full border text-[#284342]">
+                          {t(`crm.interest.${i}`)}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </td>
                 <td className="truncate">{lead.phone}</td>
                 <td>{sourceLabel(lead.source, t)}</td>
 
@@ -454,6 +515,43 @@ export default function LeadsSection({
                   </option>
                 ))}
               </select>
+            </div>
+
+            <div>
+              <label className="form-label">{t('crm.leads.interestedIn')}</label>
+              <div className="flex flex-wrap gap-2">
+                {INTERESTS.map((i) => (
+                  <button
+                    type="button"
+                    key={i}
+                    onClick={() => setForm({ ...form, interested_in: toggle(form.interested_in, i) })}
+                    className={`px-3 py-1.5 rounded-full border text-sm ${
+                      form.interested_in.includes(i) ? "bg-[#284342] text-[#e9da95] border-[#284342]" : "hover:bg-gray-100"
+                    }`}
+                  >
+                    {t(`crm.interest.${i}`)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label className="form-label">{t('crm.leads.customerType')}</label>
+              <div className="flex flex-wrap gap-2">
+                {CUSTOMER_TAGS.map((tag) => (
+                  <button
+                    type="button"
+                    key={tag}
+                    onClick={() => setForm({ ...form, customer_tags: toggle(form.customer_tags, tag) })}
+                    className={`px-3 py-1.5 rounded-full border text-sm ${
+                      form.customer_tags.includes(tag) ? "bg-[#284342] text-[#e9da95] border-[#284342]" : "hover:bg-gray-100"
+                    }`}
+                  >
+                    {t(`crm.tag.${tag}`)}
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-gray-500 mt-1">{t('crm.leads.customerTypeHint')}</p>
             </div>
 
             {/* ================================

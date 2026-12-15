@@ -23,6 +23,7 @@ import {
   X,
   Globe,
   Search,
+  Package,
 } from 'lucide-react';
 
 import { useLanguage } from '../context/LanguageContext';
@@ -143,7 +144,9 @@ export default function Layout() {
           label: t('nav.schedule'),
           icon: <CalendarDays size={20} />,
           children: [
+            { id: 'day-planner', label: t('nav.dayPlanner'), path: '/app/schedule', icon: null },
             { id: 'calendar', label: t('nav.calendar'), path: '/app/calendar', icon: null },
+            { id: 'makeup-bookings', label: t('nav.makeupBookings'), path: '/app/makeup-bookings', icon: null },
             { id: 'classes-scheduling', label: t('nav.classes'), path: '/app/classes/scheduling', icon: null },
             { id: 'attendance-daily', label: t('nav.dailyAttendance'), path: '/app/attendance/daily', icon: null },
             { id: 'attendance-makeup', label: t('nav.makeupClasses'), path: '/app/attendance/makeup', icon: null },
@@ -165,6 +168,12 @@ export default function Layout() {
             { id: 'payments-plans', label: t('nav.paymentPlans'), path: '/app/payments/plans', icon: null },
             { id: 'payments-receipts', label: t('nav.receipts'), path: '/app/payments/receipts', icon: null },
           ],
+        },
+        {
+          id: 'stock',
+          label: t('nav.stock'),
+          path: '/app/stock',
+          icon: <Package size={20} />,
         },
         {
           id: 'student-work',

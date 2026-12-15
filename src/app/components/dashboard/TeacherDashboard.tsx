@@ -14,6 +14,7 @@ import { supabase } from '../../lib/supabase';
 import { getCurrentUser } from '../../utils/session';
 import { getCurrentTeacherId } from '../../utils/teacherAccess';
 import { useLanguage } from '../../context/LanguageContext';
+import TodayBoard from './TodayBoard';
 
 interface TodayLesson {
   id: string;
@@ -206,6 +207,8 @@ export default function TeacherDashboard() {
         <h1 className="text-3xl text-[#284342]">{t('dashboard.teacher.title')}</h1>
         <p className="text-[#6b6b6b] mt-1">{t('dashboard.teacher.welcome', { name: currentUser.name })}</p>
       </div>
+
+      <TodayBoard />
 
       {loading && (
         <div className="bg-white rounded-xl p-6 border border-[rgba(40,67,66,0.1)] text-[#6b6b6b]">

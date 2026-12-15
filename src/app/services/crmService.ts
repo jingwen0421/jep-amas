@@ -206,8 +206,9 @@ lead.status || "New",
 
 
 note:
-lead.note || ""
-
+lead.note || "",
+...(lead.interested_in ? { interested_in: lead.interested_in } : {}),
+...(lead.customer_tags ? { customer_tags: lead.customer_tags } : {})
 })
 
 

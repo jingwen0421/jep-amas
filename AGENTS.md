@@ -7,3 +7,7 @@ This is a **Vite + React 18 + React Router 7** app (not Next.js), backed by Supa
 - UI text lives in `src/app/i18n/en.ts` and `zh.ts`; `npm run build` fails unless both have the same keys.
 - Pages that hand off to each other use query params (e.g. `/app/attendance/daily?date=&lesson=`,
   `/app/payments/installments?student=`) instead of making the user search again.
+- Daily-management pages: `/app/schedule` (day planner, `pages/calendar/DayPlanner.tsx`),
+  `/app/makeup-bookings` (`service_bookings`), `/app/stock` (`stock_products` + `stock_movements`),
+  and the Today board on the admin/teacher dashboards (`components/dashboard/TodayBoard.tsx`).
+  They need `supabase/migrations/20261215000000_daily_management.sql` applied.
