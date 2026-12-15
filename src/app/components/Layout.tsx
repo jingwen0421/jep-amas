@@ -133,6 +133,7 @@ export default function Layout() {
           children: [
             // Registration is reached from the "Register" button on the
             // Student List, so it doesn't need its own entry.
+            { id: 'all-customers', label: t('nav.allCustomers'), path: '/app/customers', icon: null },
             { id: 'students-list', label: t('nav.studentList'), path: '/app/students/list', icon: null },
             { id: 'crm', label: t('nav.enquiriesSales'), path: '/app/crm', icon: null },
             { id: 'students-approval', label: t('nav.approval'), path: '/app/students/approval', icon: null },

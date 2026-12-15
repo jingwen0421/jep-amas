@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { ChevronLeft, ChevronRight, X, AlertTriangle } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X, AlertTriangle, Move } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { getCurrentUser } from '../../utils/session';
 import { canAccessPath } from '../../utils/permissions';
@@ -15,6 +15,34 @@ const START_HOUR = 6;
 const END_HOUR = 22;
 const HOURS = END_HOUR - START_HOUR;
 const ROW_H = 52;
+const SNAP_MIN = 15;
+
+// What a drag may change, per kind of booking. The planner never writes
+// calendar_events directly: it updates the booking itself and the DB sync
+// triggers move the calendar entry (and enforce no double-booking).
+const DRAG_RULES: Record<string, { resize: boolean; staff: boolean; room: boolean; unassign: boolean }> = {
+  service_bookings: { resize: true, staff: true, room: false, unassign: true },
+  lessons: { resize: true, staff: true, room: true, unassign: false },
+  makeup_classes: { resize: false, staff: true, room: false, unassign: false },
+  room_rentals: { resize: true, staff: false, room: true, unassign: false },
+  event_occurrences: { resize: true, staff: false, room: true, unassign: false },
+};
+
+interface DragChange {
+  event: CalEvent;
+  starts_at: string;
+  ends_at: string;
+  teacher_id: string | null;
+  venue_id: string | null;
+}
+
+interface DragState {
+  event: CalEvent;
+  mode: 'move' | 'resize';
+  startX: number;
+  width: number;
+  moved: boolean;
+}
 
 interface CalEvent {
   id: string;
@@ -92,6 +120,19 @@ export default function DayPlanner() {
   const [loading, setLoading] = useState(true);
   const [slot, setSlot] = useState<{ laneId: string; laneKind: string; time: string } | null>(null);
 
+  // Drag to move / drag the right edge to change the end time.
+  const dragRef = useRef<DragState | null>(null);
+  const [preview, setPreview] = useState<DragChange | null>(null); // while dragging
+  const previewRef = useRef<DragChange | null>(null);
+  const [pending, setPending] = useState<DragChange | null>(null); // dropped, waiting for Save
+  const [savingMove, setSavingMove] = useState(false);
+  const [moveError, setMoveError] = useState<string | null>(null);
+  const isAdmin = ['admin', 'super_admin'].includes(currentUser.role);
+  const canDrag = (e: CalEvent) =>
+    !!DRAG_RULES[e.source_table] &&
+    (isAdmin ||
+      (e.source_table === 'service_bookings' && ['teacher', 'assistant_teacher'].includes(currentUser.role)));
+
   const can = (path: string) => canAccessPath(currentUser.role, path);
 
   useEffect(() => {
@@ -159,7 +200,22 @@ export default function DayPlanner() {
     setSlot(null);
   }
 
-  const lanes: Lane[] = useMemo(() => {
+  // Events as shown: the one being dragged (or waiting for Save) sits at
+  // its new time and lane.
+  const change = preview || pending;
+  const shown = useMemo(
+    () =>
+      change
+        ? events.map((e) =>
+            e.id === change.event.id
+              ? { ...e, starts_at: change.starts_at, ends_at: change.ends_at, teacher_id: change.teacher_id, venue_id: change.venue_id }
+              : e
+          )
+        : events,
+    [events, change]
+  );
+
+  function buildLanes(events: CalEvent[]): Lane[] {
     if (groupBy === 'room') {
       const byRoom: Lane[] = rooms.map((r) => ({
         id: r.id,
@@ -184,7 +240,26 @@ export default function DayPlanner() {
     const other = events.filter((e) => !e.teacher_id && e.source_table !== 'service_bookings');
     if (other.length) byStaff.push({ id: 'other', label: t('planner.roomsEvents'), sub: t('planner.roomsEventsSub'), kind: 'other', events: other });
     return byStaff;
-  }, [groupBy, rooms, staff, events, t]);
+  }
+
+  // Lanes in their order and height before any drag; while dragging the
+  // order and row heights stay put so the row under the cursor doesn't move.
+  const baseLanes = useMemo(() => buildLanes(events), [groupBy, rooms, staff, events, t]);
+  const baseRows = useMemo(() => {
+    const m: Record<string, number> = {};
+    baseLanes.forEach((l) => (m[l.id] = stack(l.events).rowCount));
+    return m;
+  }, [baseLanes]);
+  const lanes: Lane[] = useMemo(() => {
+    if (!change) return baseLanes;
+    const moved = buildLanes(shown);
+    const order = baseLanes.map((l) => l.id);
+    return [...moved].sort((a, b) => {
+      const ia = order.indexOf(a.id);
+      const ib = order.indexOf(b.id);
+      return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+    });
+  }, [change, baseLanes, shown]);
 
   // A clash = two events in one staff/room lane at the same time.
   const clashIds = useMemo(() => {
@@ -225,6 +300,156 @@ export default function DayPlanner() {
     const path = target[e.source_table] || '/app/calendar';
     if (can(path.split('?')[0])) navigate(path);
   }
+
+  function laneAt(clientY: number) {
+    const tracks = Array.from(document.querySelectorAll<HTMLElement>('[data-lane-id]'));
+    const hit = tracks.find((el) => {
+      const r = el.getBoundingClientRect();
+      return clientY >= r.top && clientY <= r.bottom;
+    });
+    return hit ? { id: hit.dataset.laneId!, kind: hit.dataset.laneKind! } : null;
+  }
+
+  function onBlockPointerDown(ev: React.PointerEvent<HTMLElement>, e: CalEvent, mode: 'move' | 'resize') {
+    ev.stopPropagation();
+    if (!canDrag(e) || ev.button !== 0 || pending) return;
+    const track = (ev.currentTarget.closest('[data-lane-id]') as HTMLElement) || null;
+    if (!track) return;
+    ev.preventDefault();
+    dragRef.current = { event: e, mode, startX: ev.clientX, width: track.getBoundingClientRect().width, moved: false };
+    setSlot(null);
+    setMoveError(null);
+    // Listen on the window: the block re-renders in another lane while it
+    // is dragged, so its own element would lose the pointer.
+    const move = (pe: PointerEvent) => onDragMove(pe);
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', cancel);
+      onDragEnd(e);
+    };
+    const cancel = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', cancel);
+      dragRef.current = null;
+      previewRef.current = null;
+      setPreview(null);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', cancel);
+  }
+
+  function onDragMove(ev: PointerEvent) {
+    const d = dragRef.current;
+    if (!d) return;
+    const dx = ev.clientX - d.startX;
+    if (!d.moved && Math.abs(dx) < 4 && d.mode === 'move' && !laneChanged(d.event, ev.clientY)) return;
+    d.moved = true;
+    const deltaMin = Math.round(((dx / d.width) * HOURS * 60) / SNAP_MIN) * SNAP_MIN;
+    const rules = DRAG_RULES[d.event.source_table];
+    const start = new Date(d.event.starts_at).getTime();
+    const end = new Date(d.event.ends_at).getTime();
+    let newStart = start;
+    let newEnd = end;
+    if (d.mode === 'move') {
+      newStart = start + deltaMin * 60000;
+      newEnd = end + deltaMin * 60000;
+    } else if (rules.resize) {
+      newEnd = Math.max(start + SNAP_MIN * 60000, end + deltaMin * 60000);
+    }
+    let teacher_id = d.event.teacher_id;
+    let venue_id = d.event.venue_id;
+    const lane = d.mode === 'move' ? laneAt(ev.clientY) : null;
+    if (lane) {
+      if (lane.kind === 'staff' && rules.staff) teacher_id = lane.id;
+      if (lane.kind === 'unassigned' && rules.unassign) teacher_id = null;
+      if (lane.kind === 'room' && rules.room) venue_id = lane.id;
+    }
+    const next = { event: d.event, starts_at: new Date(newStart).toISOString(), ends_at: new Date(newEnd).toISOString(), teacher_id, venue_id };
+    previewRef.current = next;
+    setPreview(next);
+  }
+
+  function laneChanged(e: CalEvent, clientY: number) {
+    const lane = laneAt(clientY);
+    if (!lane) return false;
+    return groupBy === 'room' ? lane.id !== (e.venue_id || 'none') : lane.id !== (e.teacher_id || 'unassigned');
+  }
+
+  function onDragEnd(e: CalEvent) {
+    const d = dragRef.current;
+    dragRef.current = null;
+    const p = previewRef.current;
+    previewRef.current = null;
+    setPreview(null);
+    if (!d || !d.moved) {
+      openEvent(e);
+      return;
+    }
+    if (
+      p &&
+      (p.starts_at !== e.starts_at || p.ends_at !== e.ends_at || p.teacher_id !== e.teacher_id || p.venue_id !== e.venue_id)
+    ) {
+      setPending(p);
+    }
+  }
+
+  async function saveMove() {
+    if (!pending) return;
+    const { event: e, starts_at, ends_at, teacher_id, venue_id } = pending;
+    const staffChanged = teacher_id !== e.teacher_id;
+    const roomChanged = venue_id !== e.venue_id;
+    const minutes = Math.round((new Date(ends_at).getTime() - new Date(starts_at).getTime()) / 60000);
+    let table = e.source_table;
+    let update: Record<string, unknown> = {};
+    switch (e.source_table) {
+      case 'service_bookings':
+        update = { starts_at, ends_at, ...(staffChanged ? { staff_id: teacher_id } : {}) };
+        break;
+      case 'room_rentals':
+        update = { starts_at, ends_at, ...(roomChanged ? { classroom_id: venue_id } : {}) };
+        break;
+      case 'event_occurrences':
+        update = { starts_at, ends_at, ...(roomChanged ? { venue_id } : {}) };
+        break;
+      case 'lessons':
+        update = {
+          lesson_datetime: starts_at,
+          duration_minutes: minutes,
+          ...(staffChanged ? { teacher_id } : {}),
+          ...(roomChanged ? { classroom_id: venue_id } : {}),
+        };
+        break;
+      case 'makeup_classes':
+        update = { makeup_datetime: starts_at, ...(staffChanged ? { teacher_id } : {}) };
+        break;
+      default:
+        table = '';
+    }
+    if (!table) return setPending(null);
+    setSavingMove(true);
+    const { error } = await supabase.from(table).update(update).eq('id', e.source_id);
+    setSavingMove(false);
+    if (error) {
+      setMoveError(error.message);
+      return;
+    }
+    setPending(null);
+    setMoveError(null);
+    load();
+  }
+
+  function cancelMove() {
+    setPending(null);
+    setMoveError(null);
+  }
+
+  const laneName = (id: string | null, kind: 'staff' | 'room') =>
+    kind === 'staff'
+      ? staff.find((s) => s.id === id)?.name || t('planner.unassigned')
+      : rooms.find((r) => r.id === id)?.name || t('planner.noRoom');
 
   function clickLane(ev: React.MouseEvent<HTMLDivElement>, lane: Lane) {
     if (ev.target !== ev.currentTarget) return;
@@ -381,7 +606,9 @@ export default function DayPlanner() {
 
           {!loading &&
             lanes.map((lane) => {
-              const { rowOf, rowCount } = stack(lane.events);
+              const stacked = stack(lane.events);
+              const rowOf = stacked.rowOf;
+              const rowCount = Math.max(stacked.rowCount, baseRows[lane.id] || 1);
               return (
                 <div key={lane.id} className="flex border-t border-[rgba(40,67,66,0.08)]">
                   <div className="w-40 shrink-0 py-2 pr-3">
@@ -394,7 +621,9 @@ export default function DayPlanner() {
                       height: rowCount * ROW_H + 8,
                       backgroundImage: `repeating-linear-gradient(to right, rgba(40,67,66,0.07) 0 1px, transparent 1px calc(100% / ${HOURS}))`,
                     }}
-                    onClick={(e) => clickLane(e, lane)}
+                    data-lane-id={lane.id}
+                    data-lane-kind={lane.kind}
+                    onClick={(e) => !pending && clickLane(e, lane)}
                     title={t('planner.clickToAdd')}
                   >
                     {nowLeft >= 0 && nowLeft <= 100 && (
@@ -417,18 +646,25 @@ export default function DayPlanner() {
                       const clash = clashIds.has(e.id);
                       const unconf = e.source_table === 'service_bookings' && unconfirmed.has(e.source_id);
                       return (
-                        <button
+                        <div
                           key={e.id}
-                          onClick={() => openEvent(e)}
-                          title={`${localTime(e.starts_at)}–${localTime(e.ends_at)} ${e.title}`}
-                          className={`absolute rounded-md border px-2 py-1 text-left overflow-hidden ${KIND_STYLE[e.source_table] || KIND_STYLE.appointments} ${
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(k) => k.key === 'Enter' && openEvent(e)}
+                          onPointerDown={(p) => onBlockPointerDown(p, e, 'move')}
+                          onClick={() => !canDrag(e) && !pending && openEvent(e)}
+                          title={`${localTime(e.starts_at)}–${localTime(e.ends_at)} ${e.title}${canDrag(e) ? ' · ' + t('planner.dragHint') : ''}`}
+                          className={`absolute rounded-md border px-2 py-1 text-left overflow-hidden select-none ${KIND_STYLE[e.source_table] || KIND_STYLE.appointments} ${
                             clash ? 'ring-2 ring-[#c2410c]' : ''
-                          } ${!e.teacher_id && e.source_table === 'service_bookings' ? 'border-dashed' : ''}`}
+                          } ${!e.teacher_id && e.source_table === 'service_bookings' ? 'border-dashed' : ''} ${
+                            canDrag(e) && !pending ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
+                          } ${change && change.event.id === e.id ? 'shadow-lg ring-2 ring-[#284342] z-10 opacity-90' : ''}`}
                           style={{
                             left: `${(start / (HOURS * 60)) * 100}%`,
                             width: `calc(${((end - start) / (HOURS * 60)) * 100}% - 2px)`,
                             top: 4 + rowOf[e.id] * ROW_H,
                             height: ROW_H - 6,
+                            touchAction: canDrag(e) ? 'none' : undefined,
                           }}
                         >
                           <span className="block text-xs truncate font-medium">
@@ -437,7 +673,15 @@ export default function DayPlanner() {
                           <span className="block text-[11px] truncate opacity-80">
                             {clash ? t('planner.clash') : unconf ? t('planner.notConfirmed') : `${localTime(e.starts_at)}–${localTime(e.ends_at)}`}
                           </span>
-                        </button>
+                          {canDrag(e) && DRAG_RULES[e.source_table].resize && !pending && (
+                            <span
+                              aria-label={t('planner.resizeHint')}
+                              title={t('planner.resizeHint')}
+                              onPointerDown={(p) => onBlockPointerDown(p, e, 'resize')}
+                              className="absolute top-0 right-0 h-full w-2 cursor-ew-resize hover:bg-black/10"
+                            />
+                          )}
+                        </div>
                       );
                     })}
                   </div>
@@ -448,6 +692,42 @@ export default function DayPlanner() {
           {!loading && lanes.length === 0 && <p className="py-8 text-center text-[#6b6b6b]">{t('planner.noLanes')}</p>}
         </div>
       </div>
+
+      {pending && (
+        <div className="sticky bottom-4 z-20 bg-white rounded-xl p-4 border-2 border-[#284342] shadow-lg flex flex-wrap items-center gap-3">
+          <Move size={18} className="text-[#284342]" />
+          <div className="text-sm text-[#284342] flex-1 min-w-[240px]">
+            <p>
+              {t('planner.move.confirm', {
+                title: pending.event.title,
+                from: `${localTime(pending.event.starts_at)}–${localTime(pending.event.ends_at)}`,
+                to: `${localTime(pending.starts_at)}–${localTime(pending.ends_at)}`,
+              })}
+              {localDate(new Date(pending.starts_at)) !== day && ` (${localDate(new Date(pending.starts_at))})`}
+            </p>
+            {pending.teacher_id !== pending.event.teacher_id && (
+              <p className="text-xs text-[#6b6b6b]">
+                {t('planner.move.staff', { from: laneName(pending.event.teacher_id, 'staff'), to: laneName(pending.teacher_id, 'staff') })}
+              </p>
+            )}
+            {pending.venue_id !== pending.event.venue_id && (
+              <p className="text-xs text-[#6b6b6b]">
+                {t('planner.move.room', { from: laneName(pending.event.venue_id, 'room'), to: laneName(pending.venue_id, 'room') })}
+              </p>
+            )}
+            {pending.event.source_table === 'lessons' && (
+              <p className="text-xs text-[#6b6b6b]">{t('planner.move.tellStudents')}</p>
+            )}
+            {moveError && <p className="text-xs text-red-700 mt-1">{moveError}</p>}
+          </div>
+          <button onClick={cancelMove} className="px-4 py-2 rounded-lg border border-[rgba(40,67,66,0.2)] text-sm text-[#284342] hover:bg-[#f8f8f6]">
+            {t('planner.move.undo')}
+          </button>
+          <button onClick={saveMove} disabled={savingMove} className="px-4 py-2 rounded-lg bg-[#284342] text-[#e9da95] text-sm disabled:opacity-50">
+            {savingMove ? t('makeup.saving') : t('planner.move.save')}
+          </button>
+        </div>
+      )}
 
       {slot && (
         <div className="bg-white rounded-xl p-4 border border-[rgba(40,67,66,0.15)] shadow-sm flex flex-wrap items-center gap-3">

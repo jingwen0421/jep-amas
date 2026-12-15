@@ -16,6 +16,7 @@ export const ROLE_ACCESS: Record<UserRole, string[]> = {
   admin: [
     '/app/dashboard',
     '/app/notifications',
+    '/app/customers',
     '/app/students',
     '/app/courses',
     '/app/calendar',
@@ -43,6 +44,7 @@ export const ROLE_ACCESS: Record<UserRole, string[]> = {
   owner: [
     '/app/dashboard',
     '/app/notifications',
+    '/app/customers',
     '/app/reports',
     '/app/payments',
     '/app/schedule',
@@ -113,6 +115,7 @@ export const ROLE_ACCESS: Record<UserRole, string[]> = {
   internal_sales: [
     '/app/dashboard',
     '/app/notifications',
+    '/app/customers',
     '/app/students/list',
     '/app/payments/outstanding',
     '/app/reports',
@@ -122,6 +125,7 @@ export const ROLE_ACCESS: Record<UserRole, string[]> = {
   external_sales: [
     '/app/dashboard',
     '/app/notifications',
+    '/app/customers',
     '/app/students/list',
     '/app/payments/outstanding',
     '/app/crm',

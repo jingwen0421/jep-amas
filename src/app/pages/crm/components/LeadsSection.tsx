@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
 
 import {
   Plus,
@@ -129,6 +130,29 @@ export default function LeadsSection({
     interested_in: [] as string[],
     customer_tags: [] as string[],
   });
+
+  // Prefilled add from All Customers: ?new=1&name=&phone=&tag=
+  const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    if (searchParams.get("new") !== "1") return;
+    const tag = searchParams.get("tag");
+    setEditing(null);
+    setForm({
+      name: searchParams.get("name") || "",
+      phone: searchParams.get("phone") || "",
+      source: "Walk In",
+      owner_id: isAdmin ? "" : currentUser?.id,
+      status: "New",
+      note: "",
+      interested_in: [],
+      customer_tags: tag && CUSTOMER_TAGS.includes(tag) ? [tag] : [],
+    });
+    setShowModal(true);
+    const next = new URLSearchParams(searchParams);
+    ["new", "name", "phone", "tag"].forEach((k) => next.delete(k));
+    setSearchParams(next, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
 
   function openAdd() {
     setEditing(null);
