@@ -6,12 +6,9 @@ import {
   LayoutDashboard,
   Users,
   BookOpen,
-  Calendar,
   CalendarDays,
   ClipboardCheck,
-  PartyPopper,
     CreditCard,
-  Briefcase,
   Award,
   MessageSquare,
   BarChart3,
@@ -102,6 +99,9 @@ export default function Layout() {
     </div>
   );
 
+  // Menu grouped by the daily job. Every page is still here; pages that
+  // belong to one job are children of one item and show as tabs above the
+  // page (see moduleTabs below), so staff rarely need the sidebar.
   const navigationSections: NavSection[] = [
     {
       id: 'general',
@@ -109,7 +109,7 @@ export default function Layout() {
       items: [
         {
           id: 'dashboard',
-          label: t('nav.dashboard'),
+          label: t('nav.today'),
           path: '/app/dashboard',
           icon: <LayoutDashboard size={20} />,
         },
@@ -122,99 +122,41 @@ export default function Layout() {
       ],
     },
     {
-      id: 'scheduling',
-      title: t('section.scheduling'),
+      id: 'daily',
+      title: t('section.dailyWork'),
       items: [
         {
-          id: 'calendar',
-          label: t('nav.calendar'),
-          path: '/app/calendar',
-          icon: <CalendarDays size={20} />,
-        },
-        {
-          id: 'classes',
-          label: t('nav.classes'),
-          icon: <Calendar size={20} />,
-          children: [
-            { id: 'classes-scheduling', label: t('nav.scheduling'), path: '/app/classes/scheduling', icon: null },
-            { id: 'reschedule-requests', label: t('nav.rescheduleRequests'), path: '/app/reschedule-requests', icon: null },
-            { id: 'attendance-makeup', label: t('nav.makeupClasses'), path: '/app/attendance/makeup', icon: null },
-            { id: 'classes-teacher-availability', label: t('nav.teacherAvailability'), path: '/app/appointments/availability', icon: null },
-            { id: 'classes-allocation', label: t('nav.classroomAllocation'), path: '/app/classes/allocation', icon: null },
-          ],
-        },
-        {
-          id: 'attendance',
-          label: t('nav.attendance'),
-          icon: <ClipboardCheck size={20} />,
-          children: [
-            { id: 'attendance-daily', label: t('nav.dailyAttendance'), path: '/app/attendance/daily', icon: null },
-            { id: 'attendance-reports', label: t('nav.attendanceReports'), path: '/app/attendance/reports', icon: null },
-          ],
-        },
-        {
-          id: 'events',
-          label: t('nav.events'),
-          path: '/app/events',
-          icon: <PartyPopper size={20} />,
-        },
-      ],
-    },
-    {
-      id: 'students-section',
-      title: t('section.students'),
-      items: [
-        {
-          id: 'students',
-          label: t('nav.students'),
+          id: 'customers',
+          label: t('nav.customers'),
           icon: <Users size={20} />,
           children: [
             // Registration is reached from the "Register" button on the
-            // Student List, so it no longer needs its own menu entry.
+            // Student List, so it doesn't need its own entry.
             { id: 'students-list', label: t('nav.studentList'), path: '/app/students/list', icon: null },
+            { id: 'crm', label: t('nav.enquiriesSales'), path: '/app/crm', icon: null },
             { id: 'students-approval', label: t('nav.approval'), path: '/app/students/approval', icon: null },
             { id: 'students-progress', label: t('nav.progress'), path: '/app/students/progress', icon: null },
           ],
         },
         {
-          id: 'portfolio',
-          label: t('nav.portfolio'),
-          icon: <Briefcase size={20} />,
+          id: 'schedule',
+          label: t('nav.schedule'),
+          icon: <CalendarDays size={20} />,
           children: [
-            { id: 'portfolio-gallery', label: t('nav.gallery'), path: '/app/portfolio/gallery', icon: null },
-            { id: 'portfolio-submissions', label: t('nav.submissions'), path: '/app/portfolio/submissions', icon: null },
-            { id: 'portfolio-feedback', label: t('nav.feedback'), path: '/app/portfolio/feedback', icon: null },
+            { id: 'calendar', label: t('nav.calendar'), path: '/app/calendar', icon: null },
+            { id: 'classes-scheduling', label: t('nav.classes'), path: '/app/classes/scheduling', icon: null },
+            { id: 'attendance-daily', label: t('nav.dailyAttendance'), path: '/app/attendance/daily', icon: null },
+            { id: 'attendance-makeup', label: t('nav.makeupClasses'), path: '/app/attendance/makeup', icon: null },
+            { id: 'reschedule-requests', label: t('nav.rescheduleRequests'), path: '/app/reschedule-requests', icon: null },
+            { id: 'classes-teacher-availability', label: t('nav.teacherAvailability'), path: '/app/appointments/availability', icon: null },
+            { id: 'classes-allocation', label: t('nav.rooms'), path: '/app/classes/allocation', icon: null },
+            { id: 'events', label: t('nav.events'), path: '/app/events', icon: null },
+            { id: 'attendance-reports', label: t('nav.attendanceReports'), path: '/app/attendance/reports', icon: null },
           ],
         },
-        {
-          id: 'certificates',
-          label: t('nav.certificates'),
-          icon: <Award size={20} />,
-          children: [
-            { id: 'certificates-completion', label: t('nav.completion'), path: '/app/certificates/completion', icon: null },
-            { id: 'certificates-attendance', label: t('nav.fullAttendance'), path: '/app/certificates/attendance', icon: null },
-          ],
-        },
-        {
-          id: 'courses',
-          label: t('nav.courses'),
-          icon: <BookOpen size={20} />,
-          children: [
-            { id: 'courses-list', label: t('nav.courseList'), path: '/app/courses/list', icon: null },
-            { id: 'courses-batches', label: t('nav.classBatches'), path: '/app/courses/batches', icon: null },
-            { id: 'courses-lessons', label: t('nav.courseModules'), path: '/app/courses/lessons', icon: null },
-            { id: 'courses-categories', label: t('nav.categories'), path: '/app/courses/categories', icon: null },
-          ],
-        },
-      ],
-    },
-    {
-      id: 'finance',
-      title: t('section.finance'),
-      items: [
         {
           id: 'payments',
-          label: t('nav.payments'),
+          label: t('nav.money'),
           icon: <CreditCard size={20} />,
           children: [
             // Ordered by the daily job: who owes -> collect -> plans -> receipts.
@@ -224,27 +166,21 @@ export default function Layout() {
             { id: 'payments-receipts', label: t('nav.receipts'), path: '/app/payments/receipts', icon: null },
           ],
         },
-      ],
-    },
-    {
-      id: 'sales',
-      title: t('section.sales'),
-      items: [
         {
-          id: 'crm',
-          label: t('nav.salesCrm'),
-          path: '/app/crm',
-          icon: <Briefcase size={20} />,
+          id: 'student-work',
+          label: t('nav.studentWork'),
+          icon: <Award size={20} />,
+          children: [
+            { id: 'portfolio-gallery', label: t('nav.gallery'), path: '/app/portfolio/gallery', icon: null },
+            { id: 'portfolio-submissions', label: t('nav.submissions'), path: '/app/portfolio/submissions', icon: null },
+            { id: 'portfolio-feedback', label: t('nav.feedback'), path: '/app/portfolio/feedback', icon: null },
+            { id: 'certificates-completion', label: t('nav.completionCertificates'), path: '/app/certificates/completion', icon: null },
+            { id: 'certificates-attendance', label: t('nav.attendanceCertificates'), path: '/app/certificates/attendance', icon: null },
+          ],
         },
-      ],
-    },
-    {
-      id: 'communication',
-      title: t('section.communication'),
-      items: [
         {
           id: 'communications',
-          label: t('nav.communication'),
+          label: t('nav.messages'),
           icon: <MessageSquare size={20} />,
           children: [
             { id: 'comms-whatsapp', label: t('nav.whatsapp'), path: '/app/communications/whatsapp', icon: null },
@@ -256,9 +192,26 @@ export default function Layout() {
       ],
     },
     {
-      id: 'administration',
-      title: t('section.administration'),
+      id: 'setup',
+      title: t('section.setup'),
       items: [
+        {
+          id: 'courses',
+          label: t('nav.courses'),
+          icon: <BookOpen size={20} />,
+          children: [
+            { id: 'courses-list', label: t('nav.courseList'), path: '/app/courses/list', icon: null },
+            { id: 'courses-batches', label: t('nav.classBatches'), path: '/app/courses/batches', icon: null },
+            { id: 'courses-lessons', label: t('nav.courseModules'), path: '/app/courses/lessons', icon: null },
+            { id: 'courses-categories', label: t('nav.categories'), path: '/app/courses/categories', icon: null },
+          ],
+        },
+        {
+          id: 'reports',
+          label: t('nav.reports'),
+          path: '/app/reports',
+          icon: <BarChart3 size={20} />,
+        },
         {
           id: 'documents',
           label: t('nav.documents'),
@@ -269,13 +222,7 @@ export default function Layout() {
           id: 'survey',
           label: t('nav.surveyFeedback'),
           path: '/app/survey',
-          icon: <BarChart3 size={20} />,
-        },
-        {
-          id: 'reports',
-          label: t('nav.reports'),
-          path: '/app/reports',
-          icon: <BarChart3 size={20} />,
+          icon: <ClipboardCheck size={20} />,
         },
         {
           id: 'users',

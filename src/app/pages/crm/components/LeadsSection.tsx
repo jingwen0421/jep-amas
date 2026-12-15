@@ -30,12 +30,40 @@ const STATUS = [
   "Lost",
 ];
 
+// Where the customer came from. The first four are the original values
+// (older leads keep them); the rest let staff record the real channel.
+// Stored as plain text in crm_leads.source.
 const SOURCES = [
   "Company Lead",
   "Self Generated",
   "Walk In",
   "Referral",
+  "Facebook",
+  "Instagram",
+  "Xiaohongshu",
+  "TikTok",
+  "Google / Website",
+  "WhatsApp",
+  "Event / Roadshow",
+  "Existing Customer",
+  "Other",
 ];
+
+const SOURCE_KEYS: Record<string, string> = {
+  "Company Lead": "crm.leadSource.companyLead",
+  "Self Generated": "crm.leadSource.selfGenerated",
+  "Walk In": "crm.leadSource.walkIn",
+  "Referral": "crm.leadSource.referral",
+  "Facebook": "crm.leadSource.facebook",
+  "Instagram": "crm.leadSource.instagram",
+  "Xiaohongshu": "crm.leadSource.xiaohongshu",
+  "TikTok": "crm.leadSource.tiktok",
+  "Google / Website": "crm.leadSource.website",
+  "WhatsApp": "crm.leadSource.whatsapp",
+  "Event / Roadshow": "crm.leadSource.event",
+  "Existing Customer": "crm.leadSource.existingCustomer",
+  "Other": "crm.leadSource.other",
+};
 
 function statusLabel(status: string, t: (key: string) => string) {
   switch (status) {
@@ -57,18 +85,8 @@ function statusLabel(status: string, t: (key: string) => string) {
 }
 
 function sourceLabel(source: string, t: (key: string) => string) {
-  switch (source) {
-    case "Company Lead":
-      return t('crm.leadSource.companyLead');
-    case "Self Generated":
-      return t('crm.leadSource.selfGenerated');
-    case "Walk In":
-      return t('crm.leadSource.walkIn');
-    case "Referral":
-      return t('crm.leadSource.referral');
-    default:
-      return source;
-  }
+  const key = SOURCE_KEYS[source];
+  return key ? t(key) : source || "-";
 }
 
 export default function LeadsSection({
@@ -84,6 +102,7 @@ export default function LeadsSection({
 
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
+  const [sourceFilter, setSourceFilter] = useState("All");
   const [showUnassigned, setShowUnassigned] = useState(false);
 
   const [showModal, setShowModal] = useState(false);
@@ -135,13 +154,18 @@ export default function LeadsSection({
       return;
     }
 
-    if (editing) {
-      await updateLead(editing.id, form);
-    } else {
-      await createLead({
-        ...form,
-        owner_id: isAdmin ? form.owner_id : currentUser.id,
-      });
+    try {
+      if (editing) {
+        await updateLead(editing.id, form);
+      } else {
+        await createLead({
+          ...form,
+          owner_id: isAdmin ? form.owner_id : currentUser.id,
+        });
+      }
+    } catch (error: any) {
+      alert(error?.message || String(error));
+      return;
     }
 
     setShowModal(false);
@@ -174,8 +198,20 @@ export default function LeadsSection({
 
     const unassignedMatch = !showUnassigned || lead.owner_id === null;
 
-    return searchMatch && statusMatch && unassignedMatch;
+    const sourceMatch = sourceFilter === "All" || lead.source === sourceFilter;
+
+    return searchMatch && statusMatch && unassignedMatch && sourceMatch;
   });
+
+  // How many leads came from each source, busiest first, so staff can see
+  // at a glance which channels bring customers in.
+  const sourceCounts = Object.entries(
+    leads.reduce((acc: Record<string, number>, lead: any) => {
+      const key = lead.source || "Other";
+      acc[key] = (acc[key] || 0) + 1;
+      return acc;
+    }, {})
+  ).sort((a: any, b: any) => b[1] - a[1]) as [string, number][];
 
   return (
     <div className="space-y-6">
@@ -192,6 +228,41 @@ export default function LeadsSection({
           {t('crm.leads.addLead')}
         </button>
       </div>
+
+      {sourceCounts.length > 0 && (
+        <div className="bg-white border rounded-2xl p-4">
+          <p className="text-sm text-[#284342] mb-3">
+            {t('crm.leads.whereFrom')}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              onClick={() => setSourceFilter("All")}
+              className={`px-3 py-1.5 rounded-full border text-sm ${
+                sourceFilter === "All"
+                  ? "bg-[#284342] text-[#e9da95] border-[#284342]"
+                  : "hover:bg-gray-100"
+              }`}
+            >
+              {t('crm.leads.sourceAll')} · {leads.length}
+            </button>
+            {sourceCounts.map(([source, count]) => (
+              <button
+                key={source}
+                onClick={() =>
+                  setSourceFilter(sourceFilter === source ? "All" : source)
+                }
+                className={`px-3 py-1.5 rounded-full border text-sm ${
+                  sourceFilter === source
+                    ? "bg-[#284342] text-[#e9da95] border-[#284342]"
+                    : "hover:bg-gray-100"
+                }`}
+              >
+                {sourceLabel(source, t)} · {count}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="bg-white border rounded-2xl p-4 flex gap-4 items-center">
         <div className="flex-1 relative">
@@ -374,6 +445,9 @@ export default function LeadsSection({
                 value={form.source}
                 onChange={(e) => setForm({ ...form, source: e.target.value })}
               >
+                {form.source && !SOURCES.includes(form.source) && (
+                  <option value={form.source}>{form.source}</option>
+                )}
                 {SOURCES.map((source) => (
                   <option key={source} value={source}>
                     {sourceLabel(source, t)}
