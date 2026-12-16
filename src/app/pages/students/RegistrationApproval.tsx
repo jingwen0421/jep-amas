@@ -674,7 +674,7 @@ export default function RegistrationApproval() {
       )}
 
       {editingApplication && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4">
           <div className="bg-white rounded-xl max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto">
             <h2 className="text-xl text-[#284342] mb-6">
               {t('students.approval.editModal.title', { name: editingApplication.name })}
@@ -889,7 +889,7 @@ function ApplicationModal({
   t: (key: string, params?: Record<string, string | number>) => string;
 }) {
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4">
       <div className="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-auto">
         <div className="p-6 border-b border-[rgba(40,67,66,0.1)]">
           <h2 className="text-xl text-[#284342]">{t('students.approval.modal.title')}</h2>

@@ -435,7 +435,7 @@ function PreviewModal({
   t: (key: string, params?: Record<string, string | number>) => string;
 }) {
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4">
       <div className="bg-white rounded-xl max-w-5xl w-full max-h-[90vh] overflow-auto">
         <div className="p-6 border-b border-[rgba(40,67,66,0.1)] flex items-center justify-between">
           <div>
@@ -502,7 +502,7 @@ function ReviewModal({
   t: (key: string) => string;
 }) {
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4">
       <div className="bg-white rounded-xl max-w-xl w-full p-6">
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-xl text-[#284342]">

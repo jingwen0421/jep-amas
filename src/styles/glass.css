@@ -148,3 +148,16 @@
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   :root:has(.jep-app) { --glass-fill: rgba(255, 255, 255, 0.92); --glass-fill-strong: rgba(255, 255, 255, 0.97); }
 }
+
+/* Pop-up windows: centred when they fit, scroll when taller than the screen
+   (so a Save button at the bottom is never cut off on a small laptop). */
+.modal-overlay {
+  display: flex;
+  justify-content: center;
+  overflow-y: auto;
+}
+.modal-overlay > * {
+  margin-top: auto;
+  margin-bottom: auto;
+  flex-shrink: 0;
+}

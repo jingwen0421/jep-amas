@@ -39,7 +39,7 @@ export function ConfirmDialogProvider({ children }: { children: ReactNode }) {
       {children}
 
       {pending && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[100] p-4">
+        <div className="fixed inset-0 bg-black/50 modal-overlay z-[100] p-4">
           <div className="bg-white rounded-xl max-w-md w-full p-6">
             {pending.title && (
               <h2 className="text-lg text-[#284342] mb-3">{pending.title}</h2>

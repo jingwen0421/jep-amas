@@ -21,7 +21,7 @@ export default function UserModal({
   const { t } = useLanguage();
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4">
       <div className="bg-white rounded-xl max-w-lg w-full p-6">
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-xl text-[#284342]">

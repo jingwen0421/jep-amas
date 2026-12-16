@@ -208,7 +208,7 @@ The cards at the top show the total owed, how many students owe, how many are cr
 
 ## 10. Settings (super admin)
 
-- **Notification Settings**: one row per kind of reminder, with a switch for In App, WhatsApp and Email. The switches are not saved yet, so changing them doesn't change what is sent.
+- **Notification Settings**: one row per kind of reminder, with a switch for In App, WhatsApp and Email. Each click saves by itself (you'll see "Saved"). Turning a switch off stops that kind of message going out on that channel.
 - **Message Template Editor**: the wording of reminders.
 
 ![Notification Settings](guide-images/notif-settings.jpg)
