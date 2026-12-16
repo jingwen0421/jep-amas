@@ -15,6 +15,7 @@ import { getCurrentUser } from '../../utils/session';
 import { useLanguage } from '../../context/LanguageContext';
 import { useConfirm } from '../../context/ConfirmDialogContext';
 import { localDate } from '../../utils/staff';
+import { closeOnBackdrop } from '../../utils/closeOnBackdrop';
 
 // Stock: products and an in/out ledger. Balance = all "in" minus all "out".
 
@@ -387,7 +388,7 @@ export default function Stock() {
       </div>
 
       {moveForm && (
-        <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4" {...closeOnBackdrop(() => setMoveForm(null))}>
           <div className="bg-white rounded-xl max-w-lg w-full p-6 max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-xl text-[#284342]">{moveForm.direction === 'in' ? t('stock.stockIn') : t('stock.stockOut')}</h2>
@@ -449,7 +450,7 @@ export default function Stock() {
       )}
 
       {productForm && (
-        <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4" {...closeOnBackdrop(() => setProductForm(null))}>
           <div className="bg-white rounded-xl max-w-lg w-full p-6">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-xl text-[#284342]">{productForm.id ? t('stock.editProduct') : t('stock.addProduct')}</h2>

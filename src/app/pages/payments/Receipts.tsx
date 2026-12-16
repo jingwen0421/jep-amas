@@ -363,7 +363,7 @@ export default function Receipts() {
       </div>
 
       {selectedReceipt && (
-        <Modal maxWidth="max-w-3xl" scrollable>
+        <Modal maxWidth="max-w-3xl" scrollable onClose={() => setSelectedReceipt(null)}>
           <div className="p-6 border-b border-[rgba(40,67,66,0.1)]">
             <ModalHeader title={t('payments.receipts.receiptPreview')} onClose={() => setSelectedReceipt(null)} />
           </div>

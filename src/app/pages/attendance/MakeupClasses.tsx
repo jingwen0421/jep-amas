@@ -3,6 +3,7 @@ import { Calendar, Clock, CheckCircle2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { notify } from '../../services/unifiedNotificationService';
 import { useLanguage } from '../../context/LanguageContext';
+import { closeOnBackdrop } from '../../utils/closeOnBackdrop';
 
 interface MakeupClass {
   id: string;
@@ -438,7 +439,7 @@ export default function MakeupClasses() {
       </div>
 
       {showScheduleModal && (
-        <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4" {...closeOnBackdrop(() => setShowScheduleModal(false))}>
           <div className="bg-white rounded-xl max-w-2xl w-full p-6">
             <h2 className="text-xl text-[#284342] mb-6">
               {t('makeupClasses.scheduleMakeupClass')}

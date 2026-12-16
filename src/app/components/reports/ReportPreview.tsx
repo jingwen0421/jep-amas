@@ -1,6 +1,7 @@
 import { X, Download, Printer, FileText } from 'lucide-react';
 import type { GeneratedReport } from '../../utils/reportExporter';
 import { useLanguage } from '../../context/LanguageContext';
+import { closeOnBackdrop } from '../../utils/closeOnBackdrop';
 
 interface ReportPreviewProps {
   report: GeneratedReport;
@@ -21,7 +22,7 @@ export default function ReportPreview({
   const headers = Object.keys(report.rows[0] || {});
 
   return (
-    <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4">
+    <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4" {...closeOnBackdrop(onClose)}>
       <div className="bg-white rounded-xl max-w-6xl w-full max-h-[90vh] overflow-auto">
         <div className="p-6 border-b border-[rgba(40,67,66,0.1)] flex items-center justify-between">
           <div>

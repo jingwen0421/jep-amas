@@ -19,6 +19,7 @@ import { getCurrentUser } from '../../utils/session';
 import { getCurrentStudentId } from '../../utils/studentAccess';
 import { useLanguage } from '../../context/LanguageContext';
 import { useConfirm } from '../../context/ConfirmDialogContext';
+import { closeOnBackdrop } from '../../utils/closeOnBackdrop';
 
 const EVENT_KIND_OPTIONS = [
   { value: 'trial_class', labelKey: 'eventManagement.kind.trialClass' },
@@ -811,7 +812,7 @@ export default function EventManagement() {
       )}
 
       {showModal && canManage && (
-        <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4" {...closeOnBackdrop(closeModal)}>
           <div className="bg-white rounded-xl max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-xl text-[#284342]">
@@ -1251,7 +1252,7 @@ function RegistrantsModal({
   const full = occ.capacity != null && occ.registrants.length >= occ.capacity;
 
   return (
-    <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4">
+    <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4" {...closeOnBackdrop(onClose)}>
       <div className="bg-white rounded-xl max-w-md w-full p-6 max-h-[85vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-4">
           <div>

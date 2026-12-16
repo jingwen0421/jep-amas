@@ -18,6 +18,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useConfirm } from '../../context/ConfirmDialogContext';
 import { openWhatsAppChat } from '../../services/communicationService';
 import { fetchStaffOptions, localDate, localTime, toIso, StaffOption } from '../../utils/staff';
+import { closeOnBackdrop } from '../../utils/closeOnBackdrop';
 
 // Makeup service jobs (bridal, dinner, registration-day…) stored in
 // service_bookings. Jobs with a time are synced to the calendar by the DB.
@@ -489,7 +490,7 @@ export default function MakeupBookings() {
       </div>
 
       {showForm && (
-        <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4" {...closeOnBackdrop(() => setShowForm(false))}>
           <div className="bg-white rounded-xl max-w-2xl w-full p-6 max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-xl text-[#284342]">{form.id ? t('makeup.edit') : t('makeup.add')}</h2>

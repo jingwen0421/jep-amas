@@ -2,6 +2,7 @@ import { X, Save } from 'lucide-react';
 import type { SystemUser, UserFormData } from '../../types/user';
 import { roles, translateRole } from '../../utils/userHelpers';
 import { useLanguage } from '../../context/LanguageContext';
+import { closeOnBackdrop } from '../../utils/closeOnBackdrop';
 
 interface Props {
   editingUser: SystemUser | null;
@@ -21,7 +22,7 @@ export default function UserModal({
   const { t } = useLanguage();
 
   return (
-    <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4">
+    <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4" {...closeOnBackdrop(onClose)}>
       <div className="bg-white rounded-xl max-w-lg w-full p-6">
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-xl text-[#284342]">

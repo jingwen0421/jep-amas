@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { supabase } from '../../lib/supabase';
 import { useLanguage } from '../../context/LanguageContext';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { closeOnBackdrop } from '../../utils/closeOnBackdrop';
 
 interface Batch {
   id: string;
@@ -343,7 +344,7 @@ export default function ClassBatches() {
       </div>
 
       {showModal && (
-        <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4" {...closeOnBackdrop(() => { setShowModal(false); setEditingId(null); })}>
           <div className="bg-white rounded-xl max-w-2xl w-full p-6">
             <h2 className="text-xl text-[#284342] mb-6">
               {editingId ? t('courses.batches.modal.editTitle') : t('courses.batches.modal.createTitle')}
@@ -463,7 +464,7 @@ export default function ClassBatches() {
       )}
 
       {viewingBatch && (
-        <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4" {...closeOnBackdrop(() => setViewingBatch(null))}>
           <div className="bg-white rounded-xl max-w-lg w-full p-6 max-h-[80vh] overflow-y-auto">
             <h2 className="text-xl text-[#284342] mb-1">
               {viewingBatch.name}

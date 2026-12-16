@@ -18,6 +18,7 @@ import { getCurrentUser } from '../../utils/session';
 import { useLanguage } from '../../context/LanguageContext';
 import { useConfirm } from '../../context/ConfirmDialogContext';
 import { localDate } from '../../utils/staff';
+import { closeOnBackdrop } from '../../utils/closeOnBackdrop';
 
 interface Classroom {
   id: string;
@@ -581,7 +582,7 @@ export default function ClassroomAllocation() {
       </div>
 
       {showRoomsModal && (
-        <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4" {...closeOnBackdrop(() => setShowRoomsModal(false))}>
           <div className="bg-white rounded-xl max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-2">
               <h2 className="text-xl text-[#284342]">{t('classroomAllocation.rooms.manage')}</h2>
@@ -679,7 +680,7 @@ export default function ClassroomAllocation() {
       )}
 
       {showBookingModal && (
-        <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4" {...closeOnBackdrop(() => setShowBookingModal(false))}>
           <div className="bg-white rounded-xl max-w-lg w-full p-6">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-xl text-[#284342]">{t('classroomAllocation.bookRoomRental')}</h2>

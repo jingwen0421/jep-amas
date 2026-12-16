@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { Plus, GripVertical, CheckCircle2, Users } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useLanguage } from '../../context/LanguageContext';
+import { closeOnBackdrop } from '../../utils/closeOnBackdrop';
 
 interface CourseOption {
   id: string;
@@ -394,7 +395,7 @@ export default function CourseModules() {
       </div>
 
       {showModal && (
-        <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4" {...closeOnBackdrop(closeModal)}>
           <div className="bg-white rounded-xl max-w-lg w-full p-6">
             <h2 className="text-xl text-[#284342] mb-6">
               {editingModuleId ? t('courses.modules.modal.editTitle') : t('courses.modules.modal.addTitle')} —{' '}

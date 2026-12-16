@@ -3,6 +3,7 @@ import { BarChart3, Download } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { downloadReportExcel } from '../../utils/reportExporter';
 import { useLanguage } from '../../context/LanguageContext';
+import { closeOnBackdrop } from '../../utils/closeOnBackdrop';
 
 interface AttendanceStats {
   course: string;
@@ -292,7 +293,7 @@ export default function AttendanceReports() {
       </div>
 
       {viewingStat && (
-        <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4" {...closeOnBackdrop(() => setViewingStat(null))}>
           <div className="bg-white rounded-xl max-w-md w-full p-6">
             <h2 className="text-xl text-[#284342] mb-1">
               {viewingStat.course}

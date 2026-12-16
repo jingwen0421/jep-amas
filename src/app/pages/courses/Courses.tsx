@@ -5,6 +5,7 @@ import { supabase } from '../../lib/supabase';
 import { useLanguage } from '../../context/LanguageContext';
 import { useConfirm } from '../../context/ConfirmDialogContext';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { closeOnBackdrop } from '../../utils/closeOnBackdrop';
 
 interface Course {
   id: string;
@@ -323,7 +324,7 @@ export default function Courses() {
       )}
 
       {showModal && (
-        <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4" {...closeOnBackdrop(() => { setShowModal(false); setEditingId(null); })}>
           <div className="bg-white rounded-xl max-w-2xl w-full p-6">
             <h2 className="text-xl text-[#284342] mb-6">
               {editingId ? t('courses.list.modal.editTitle') : t('courses.list.modal.addTitle')}
@@ -456,7 +457,7 @@ export default function Courses() {
       )}
 
       {viewingCourse && (
-        <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4" {...closeOnBackdrop(() => setViewingCourse(null))}>
           <div className="bg-white rounded-xl max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex items-start justify-between mb-4">
               <div>

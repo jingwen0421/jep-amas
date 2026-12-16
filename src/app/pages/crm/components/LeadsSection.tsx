@@ -21,6 +21,7 @@ import {
 import ConvertDealModal from "./ConvertDealModal";
 import { useLanguage } from "../../../context/LanguageContext";
 import { useConfirm } from "../../../context/ConfirmDialogContext";
+import { closeOnBackdrop } from '../../../utils/closeOnBackdrop';
 
 const STATUS = [
   "New",
@@ -487,7 +488,7 @@ export default function LeadsSection({
       ===================================================== */}
 
       {showModal && (
-        <div className="fixed inset-0 bg-black/30 modal-overlay z-50 p-4">
+        <div className="fixed inset-0 bg-black/30 modal-overlay z-50 p-4" {...closeOnBackdrop(() => setShowModal(false))}>
           <div className="bg-white rounded-2xl w-full max-w-xl p-8 space-y-5">
             <div className="flex justify-between items-center">
               <h3 className="text-xl font-semibold text-[#284342]">

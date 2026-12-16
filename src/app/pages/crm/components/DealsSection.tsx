@@ -22,6 +22,7 @@ import {
 import { supabase } from "../../../lib/supabase";
 import { useLanguage } from "../../../context/LanguageContext";
 import { useConfirm } from "../../../context/ConfirmDialogContext";
+import { closeOnBackdrop } from '../../../utils/closeOnBackdrop';
 
 const emptyDeal = {
   customer_name: "",
@@ -557,7 +558,7 @@ export default function DealsSection({
 
 function Modal({ title, close, children }: any) {
   return (
-    <div className="fixed inset-0 bg-black/30 modal-overlay z-50 p-4">
+    <div className="fixed inset-0 bg-black/30 modal-overlay z-50 p-4" {...closeOnBackdrop(close)}>
       <div className="bg-white rounded-2xl p-8 w-full max-w-xl max-h-[90vh] overflow-y-auto space-y-5">
         <div className="flex justify-between items-center">
           <h2 className="text-xl font-semibold text-[#284342]">{title}</h2>
