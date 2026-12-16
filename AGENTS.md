@@ -16,7 +16,7 @@ This is a **Vite + React 18 + React Router 7** app (not Next.js), backed by Supa
 - `/app/customers` (`pages/customers/AllCustomers.tsx`) merges students, crm_leads, makeup clients,
   room renters and stock buyers client-side, matching people by the last 9 phone digits, else by name.
 - Admin home (`AdminDashboard.tsx`): shortcut chips, pending actions, `TodayBoard`, money cards, recent students/activity. Today's classes appear only in TodayBoard.
-- Staff how-to guide: `docs/STAFF_GUIDE.md` (+ `docs/STAFF_GUIDE.pdf`, screenshots in `docs/guide-images/`; keep it in step when a flow changes).
+- Staff how-to guide: `docs/STAFF_GUIDE.md` (+ `.pdf`, Chinese `docs/STAFF_GUIDE.zh.md`/`.zh.pdf`, screenshots in `docs/guide-images/` and `guide-images/zh/`; keep it in step when a flow changes).
 - Notifications (`components/notifications/NotificationCenter.tsx`): one list grouped by day, "To do" = WhatsApp to send + failed. The bell counts rows newer than `notificationsSeenAt:<userId>` in localStorage (`utils/notificationSeen.ts`).
 - Teacher home (`components/dashboard/TeacherDashboard.tsx`) is one "My Day" board: a "waiting for you" row
   (confirm classes, work to review, reschedule requests, availability) plus `TodayBoard teacherId=` (own jobs,
