@@ -2558,8 +2558,11 @@ const en = {
   'notifications.open': 'Open',
   'notifications.day.today': 'Today',
   'notifications.day.yesterday': 'Yesterday',
-  'settings.notifChannelsHint': 'Which way each kind of reminder is sent.',
+  'settings.notifChannelsHint': 'Which way each kind of reminder is sent. Click a switch to turn it on or off; it saves by itself.',
   'settings.notifReminder': 'Reminder',
+  'settings.notifSaved': 'Saved',
+  'settings.notifSaveFailed': 'Could not save: {message}',
+  'settings.notifLoading': 'Loading settings…',
 };
 
 export default en;

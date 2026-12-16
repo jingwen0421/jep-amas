@@ -2556,8 +2556,11 @@ const zh: Record<string, string> = {
   'notifications.open': '打开',
   'notifications.day.today': '今天',
   'notifications.day.yesterday': '昨天',
-  'settings.notifChannelsHint': '每类提醒通过哪些方式发送。',
+  'settings.notifChannelsHint': '每类提醒通过哪些方式发送。点一下开关即可开启或关闭，会自动保存。',
   'settings.notifReminder': '提醒',
+  'settings.notifSaved': '已保存',
+  'settings.notifSaveFailed': '保存失败：{message}',
+  'settings.notifLoading': '正在载入设置…',
 };
 
 export default zh;

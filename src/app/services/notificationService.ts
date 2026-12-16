@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { isChannelEnabled } from './notificationPreferences';
 
 // notifications_insert_academy's RLS check is `in_my_academy(academy_id)`,
 // which requires academy_id to actually match the caller's own academy —
@@ -54,6 +55,9 @@ export interface CreateWhatsAppReminderInput {
 }
 
 export async function createNotification(input: CreateNotificationInput) {
+  // Switched off in Settings -> Notification Settings: don't create it.
+  if (!(await isChannelEnabled(input.type, input.channel || 'in_app'))) return null;
+
   const academyId = await resolveAcademyId(input.academyId);
 
   const { data, error } = await supabase
@@ -90,6 +94,8 @@ export async function createNotification(input: CreateNotificationInput) {
 export async function createWhatsAppReminder(
   input: CreateWhatsAppReminderInput
 ) {
+  if (!(await isChannelEnabled(input.type, 'whatsapp'))) return null;
+
   const academyId = await resolveAcademyId(input.academyId);
 
   const { data, error } = await supabase

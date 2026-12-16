@@ -2,6 +2,7 @@ import { createNotification, createWhatsAppReminder } from './notificationServic
 import { sendEmail } from './communicationService';
 import { supabase } from '../lib/supabase';
 import { getCurrentUser } from '../utils/session';
+import { isChannelEnabled } from './notificationPreferences';
 
 export interface NotifyTarget {
   userId?: string | null;
@@ -23,17 +24,29 @@ export interface NotifyInput {
 }
 
 export interface NotifyResult {
-  inApp?: { success: boolean; error?: string };
-  email?: { success: boolean; error?: string };
-  whatsapp?: { success: boolean; error?: string; waLink?: string };
+  inApp?: { success: boolean; error?: string; skipped?: boolean };
+  email?: { success: boolean; error?: string; skipped?: boolean };
+  whatsapp?: { success: boolean; error?: string; waLink?: string; skipped?: boolean };
 }
 
 export async function notify(input: NotifyInput): Promise<NotifyResult> {
   const result: NotifyResult = {};
 
+  // Drop any channel switched off in Settings -> Notification Settings.
+  // A skipped channel counts as done, so screens don't report it as a failure.
+  const requested = input.channels;
+  const enabled = await Promise.all(requested.map((c) => isChannelEnabled(input.type, c)));
+  const channels = requested.filter((_, i) => enabled[i]);
+  requested.forEach((c, i) => {
+    if (enabled[i]) return;
+    if (c === 'in_app') result.inApp = { success: true, skipped: true };
+    if (c === 'email') result.email = { success: true, skipped: true };
+    if (c === 'whatsapp') result.whatsapp = { success: true, skipped: true };
+  });
+
   const tasks: Promise<void>[] = [];
 
-  if (input.channels.includes('in_app')) {
+  if (channels.includes('in_app')) {
     tasks.push(
       createNotification({
         userId: input.target.userId || null,
@@ -51,7 +64,7 @@ export async function notify(input: NotifyInput): Promise<NotifyResult> {
     );
   }
 
-  if (input.channels.includes('email')) {
+  if (channels.includes('email')) {
     if (!input.target.email) {
       result.email = { success: false, error: 'No email on file' };
     } else {
@@ -70,7 +83,7 @@ export async function notify(input: NotifyInput): Promise<NotifyResult> {
     }
   }
 
-  if (input.channels.includes('whatsapp')) {
+  if (channels.includes('whatsapp')) {
     const waLink = input.target.phone ? buildWaLink(input.target.phone, input.message) : undefined;
 
     tasks.push(
