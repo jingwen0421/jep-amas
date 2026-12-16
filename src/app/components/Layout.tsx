@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router';
+import { NOTIFICATIONS_SEEN_EVENT, readNotificationsSeenAt } from '../utils/notificationSeen';
 import { canAccessPath } from '../utils/permissions';
 import {
   Bell,
@@ -65,17 +66,27 @@ export default function Layout() {
     const role = localStorage.getItem('userRole') || 'student';
     setUserRole(role);
     fetchNotificationCount();
+    const onSeen = () => setNotificationCount(0);
+    window.addEventListener(NOTIFICATIONS_SEEN_EVENT, onSeen);
+    return () => window.removeEventListener(NOTIFICATIONS_SEEN_EVENT, onSeen);
   }, []);
 
+  // The bell counts only what arrived since this user last opened Notifications
+  // (the same rows the Notifications page shows them).
   async function fetchNotificationCount() {
     const currentUser = getCurrentUser();
+    const leadership = ['super_admin', 'admin', 'owner'].includes(currentUser.role);
 
     let query = supabase
       .from('notifications')
       .select('id', { count: 'exact', head: true });
 
-    if (currentUser.role === 'student' || currentUser.role === 'parent') {
+    if (!leadership) {
       query = query.eq('user_id', currentUser.id);
+    }
+    const seenAt = readNotificationsSeenAt(currentUser.id);
+    if (seenAt) {
+      query = query.gt('created_at', new Date(seenAt).toISOString());
     }
 
     const { count, error } = await query;
