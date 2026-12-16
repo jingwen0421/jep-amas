@@ -73,7 +73,7 @@ The list filters at the top show **Upcoming**, **Today**, **Needs MUA**, **Not c
 |---|---|
 | Plan a class and its students | **Classes → Class Schedule → Schedule Class** |
 | Take attendance | **Classes → Daily Attendance**: pick the date and class, mark each student (or **Mark All Present**), then **Save Attendance**. The **Take attendance** button on Today / My Day opens this page with the class already chosen. |
-| Book a make-up class for an absent student | **Classes → Make-up Classes → Schedule Makeup Class** |
+| Book a make-up class for an absent student | **Classes → Makeup Classes → Schedule Makeup Class** |
 | Approve or reject a student's reschedule request | **Classes → Reschedule Requests** |
 | Mark times you can't teach | **Classes → My Availability** (admins: **Teacher Availability**) |
 | Attendance rates by course and batch | **Classes → Attendance Reports** |
@@ -130,9 +130,13 @@ Other tabs: **Student List**, **Enquiries & Sales** (follow-ups and deals), **Ap
 
 - **Notification Settings**: which reminders go by in-app, WhatsApp or email.
 - **Message Template Editor**: the wording of reminders.
-- **Google Drive**:
-  1. Paste the Drive folder link for each area: Students' work, Customers, Makeup jobs, Stock, Documents. Click **Save folders**.
-  2. Click **Test connection**. It shows whether Drive is connected and which folders it can open.
-  3. Share each folder with the email address the test shows (as Editor).
-  - Students' work is copied into its folder automatically once Drive is connected. The other folders are saved links for now, so everyone opens the same place.
-  - Connecting Drive needs a Google service account key added in Supabase (Edge Functions → drive-sync → Secrets) by whoever manages the system.
+
+### Connect Google Drive
+
+1. Go to **Settings → Google Drive**. Paste the Drive folder link for each area: Students' work, Customers, Makeup jobs, Stock, Documents. Click **Save folders**.
+2. Click **Test connection**. It shows whether Drive is connected and which folders it can open.
+3. Share each folder with the email address the test shows (as Editor).
+
+Students' work is copied into its folder automatically once Drive is connected. The other folders are saved links for now, so everyone opens the same place.
+
+Connecting Drive needs a Google service account key added in Supabase (Edge Functions → drive-sync → Secrets) by whoever manages the system.
