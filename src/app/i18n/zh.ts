@@ -139,9 +139,9 @@ const zh: Record<string, string> = {
   // ==================== Dashboard ====================
   'dashboard.welcome': '欢迎回到JEP形象化妆学院',
   'dashboard.quickActions': '快速操作',
-  'dashboard.title.owner': '业主仪表板',
-  'dashboard.title.superAdmin': '超级管理员仪表板',
-  'dashboard.title.admin': '管理员仪表板',
+  'dashboard.title.owner': '今日',
+  'dashboard.title.superAdmin': '今日',
+  'dashboard.title.admin': '今日',
   'dashboard.loading': '正在加载仪表板...',
 
   'dashboard.card.activeStudents': '在读学生',
@@ -213,7 +213,7 @@ const zh: Record<string, string> = {
   'dashboard.fallback.class': '课程',
 
   // ---- Sales dashboard ----
-  'dashboard.sales.title': '销售仪表板',
+  'dashboard.sales.title': '今日',
   'dashboard.sales.welcomeExternal': '欢迎，{name}。外部销售仅可查看已分配的学生与跟进事项。',
   'dashboard.sales.welcomeInternal': '欢迎，{name}。管理潜在客户、学生跟进及付款提醒。',
   'dashboard.sales.myLeads': '我的潜在客户',
@@ -227,7 +227,7 @@ const zh: Record<string, string> = {
   'dashboard.sales.openCrm': '打开 CRM',
 
   // ---- Parent dashboard ----
-  'dashboard.parent.title': '家长仪表板',
+  'dashboard.parent.title': '今日',
   'dashboard.parent.welcome': '欢迎回来，{name}',
   'dashboard.parent.loading': '正在加载孩子的学习进度...',
   'dashboard.parent.noChildren': '您的账户尚未关联任何学生资料。如有疑问请联系学院。',
@@ -241,7 +241,7 @@ const zh: Record<string, string> = {
   'dashboard.parent.fallbackStudent': '学生',
 
   // ---- Finance dashboard ----
-  'dashboard.finance.title': '财务仪表板',
+  'dashboard.finance.title': '今日',
   'dashboard.finance.welcome': '欢迎回来，{name}',
   'dashboard.finance.loading': '正在加载财务概览...',
   'dashboard.finance.totalOutstanding': '未收总额',
@@ -263,7 +263,7 @@ const zh: Record<string, string> = {
   'dashboard.finance.fallbackStudent': '学生',
 
   // ---- Student dashboard ----
-  'dashboard.student.title': '我的仪表板',
+  'dashboard.student.title': '今日',
   'dashboard.student.welcome': '欢迎回来，{name}',
   'dashboard.student.loading': '正在加载您的仪表板...',
   'dashboard.student.noProfile': '未找到与您账户关联的学生资料，请联系学院。',
@@ -464,7 +464,7 @@ const zh: Record<string, string> = {
   'students.profile.payment.fallbackType': '付款',
 
   // ==================== Students: Progress ====================
-  'students.progress.title': '学生学习进度追踪',
+  'students.progress.title': '学习进度',
   'students.progress.subtitle': '监控学生的课程完成度、出勤率与作品集进度。',
   'students.progress.refresh': '刷新',
   'students.progress.overview.avgProgress': '平均进度',
@@ -497,7 +497,7 @@ const zh: Record<string, string> = {
   'students.progress.notificationTitle': '你的进度报告',
 
   // ==================== Students: Registration Approval ====================
-  'students.approval.title': '报名审批',
+  'students.approval.title': '审批',
   'students.approval.subtitle': '审核并批准学生报名申请',
   'students.approval.summary.pendingReview': '待审核',
   'students.approval.summary.approved': '已批准',
@@ -850,8 +850,8 @@ const zh: Record<string, string> = {
   'notifications.confirmDelete': '删除此通知？',
   'notifications.deleteFailed': '删除通知失败：{message}',
   'notifications.updateFailed': '更新通知失败：{message}',
-  'notifications.myTitle': '我的通知',
-  'notifications.title': '通知中心',
+  'notifications.myTitle': '通知',
+  'notifications.title': '通知',
   'notifications.mySubtitle': '查看您的个人更新、提醒与警示。',
   'notifications.subtitle': '管理系统警示、提醒及 WhatsApp 通知。',
   'notifications.refresh': '刷新',
@@ -891,7 +891,7 @@ const zh: Record<string, string> = {
   'notifications.whatsappQueue.markSent': '标记已发送',
 
   // ==================== Classes: Scheduling ====================
-  'classScheduling.title': '排课管理',
+  'classScheduling.title': '课程排期',
   'classScheduling.subtitle': '同时安排课程模块及其学生名单',
   'classScheduling.scheduleClass': '安排课程',
   'classScheduling.conflictsDetected': '检测到排课冲突（{count}）',
@@ -966,7 +966,7 @@ const zh: Record<string, string> = {
   'classScheduling.error.rosterSaveFailed': '课程已保存，但学生名单保存失败：{message}',
 
   // ==================== Classes: Classroom Allocation ====================
-  'classroomAllocation.title': '场地与出租',
+  'classroomAllocation.title': '场地',
   'classroomAllocation.subtitle': '监控教室使用情况，包括课程安排与对外共享办公室租用。',
   'classroomAllocation.bookRental': '预订租用',
   'classroomAllocation.viewDate': '查看日期：',
@@ -1127,7 +1127,7 @@ const zh: Record<string, string> = {
   'payments.receipts.unknownError': '未知错误',
   'payments.receipts.errorPrintWindow': '无法打开打印窗口。',
   'payments.receipts.titleStudent': '我的收据',
-  'payments.receipts.title': '付款收据',
+  'payments.receipts.title': '收据',
   'payments.receipts.subtitleStudent': '查看、打印及下载您自己的付款收据。',
   'payments.receipts.subtitle': '查看、预览、打印及下载付款收据。',
   'payments.receipts.refresh': '刷新收据',
@@ -1221,7 +1221,7 @@ const zh: Record<string, string> = {
   'payments.plans.updatePlanButton': '更新计划',
 
   // ==================== Communications: Email ====================
-  'emailComms.title': '电邮通讯',
+  'emailComms.title': '电邮',
   'emailComms.subtitle': '通过学院 Gmail 发送并追踪电邮',
   'emailComms.composeEmail': '撰写邮件',
   'emailComms.stat.total': '总数',
@@ -1257,7 +1257,7 @@ const zh: Record<string, string> = {
   'emailComms.error.sendFailed': '发送邮件失败。',
 
   // ==================== Communications: WhatsApp ====================
-  'whatsappComms.title': 'WhatsApp 通讯',
+  'whatsappComms.title': 'WhatsApp',
   'whatsappComms.subtitle': '排队并发送 WhatsApp 消息',
   'whatsappComms.sendMessage': '发送消息',
   'whatsappComms.manualBanner': 'WhatsApp 消息需要通过您自己的 WhatsApp 手动发送 — 此渠道暂未自动化（WhatsApp Business API 需要经过验证的商业账户及更严格的安全审核）。这里的每条消息都会打开预填好的聊天窗口供您查看后自行发送，无论如何都会记录在下方列表中。',
@@ -1591,7 +1591,7 @@ const zh: Record<string, string> = {
   'portfolio.feedback.errorFeedbackFailed': '提交记录已更新，但保存评语失败：{message}',
 
   // ==================== Portfolio: Student Gallery ====================
-  'portfolio.gallery.title': '学生作品展示',
+  'portfolio.gallery.title': '作品展示',
   'portfolio.gallery.subtitle': '查看并审阅学生作品提交',
   'portfolio.gallery.loading': '正在加载作品展示...',
   'portfolio.gallery.empty': '未找到作品。',
@@ -1612,7 +1612,7 @@ const zh: Record<string, string> = {
 
   // ==================== Portfolio: Assignment Submission ====================
   'portfolio.submission.titleStudent': '我的作品集',
-  'portfolio.submission.title': '作品提交',
+  'portfolio.submission.title': '作业提交',
   'portfolio.submission.subtitleStudent': '上传您的作品并查看教师评语。',
   'portfolio.submission.subtitleAssistant': '查看学生作品提交。',
   'portfolio.submission.subtitle': '查看、提交并追踪作品审核状态。',
@@ -1689,7 +1689,7 @@ const zh: Record<string, string> = {
 
   // ==================== Reports ====================
   'reports.loading': '正在加载报告...',
-  'reports.title': '报告与分析',
+  'reports.title': '报告',
   'reports.subtitle': '学院绩效仪表板与报告生成',
   'reports.generator.title': '报告生成器',
   'reports.generator.reportType': '报告类型',
@@ -1825,7 +1825,7 @@ const zh: Record<string, string> = {
 
   // ==================== CRM ====================
   'crm.page.loading': '正在加载客户管理...',
-  'crm.page.title': '销售管理',
+  'crm.page.title': '询问与销售',
   'crm.page.subtitle': '管理潜在客户、成交订单、销售团队与佣金规则。',
   'crm.page.tabDashboard': '仪表板',
   'crm.page.tabLeads': '潜在客户',
@@ -2128,7 +2128,7 @@ const zh: Record<string, string> = {
   'surveyFeedback.error.createFailed': '创建调查失败：{message}',
 
   // ==================== User Management ====================
-  'userManagement.title': '用户与权限管理',
+  'userManagement.title': '用户管理',
   'userManagement.subtitle': '管理用户、审批、邀请及系统访问权限。',
   'userManagement.addUser': '新增用户',
   'userManagement.tabs.users': '用户（{count}）',

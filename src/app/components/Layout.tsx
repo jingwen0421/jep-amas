@@ -105,6 +105,8 @@ export default function Layout() {
   // page (see moduleTabs below), so staff rarely need the sidebar.
   const currentRole = localStorage.getItem('userRole') || 'student';
   const isTeacher = currentRole === 'teacher' || currentRole === 'assistant_teacher';
+  // Students and parents see their own pages, so the menu says so (the page titles match).
+  const isLearner = currentRole === 'student' || currentRole === 'parent';
 
   const navigationSections: NavSection[] = [
     {
@@ -176,10 +178,10 @@ export default function Layout() {
           icon: <CreditCard size={20} />,
           children: [
             // Ordered by the daily job: who owes -> collect -> plans -> receipts.
-            { id: 'payments-outstanding', label: t('nav.outstandingBalances'), path: '/app/payments/outstanding', icon: null },
-            { id: 'payments-installments', label: t('nav.installments'), path: '/app/payments/installments', icon: null },
-            { id: 'payments-plans', label: t('nav.paymentPlans'), path: '/app/payments/plans', icon: null },
-            { id: 'payments-receipts', label: t('nav.receipts'), path: '/app/payments/receipts', icon: null },
+            { id: 'payments-outstanding', label: isLearner ? t('payments.outstanding.titleStudent') : t('nav.outstandingBalances'), path: '/app/payments/outstanding', icon: null },
+            { id: 'payments-installments', label: isLearner ? t('payments.installments.titleStudent') : t('nav.installments'), path: '/app/payments/installments', icon: null },
+            { id: 'payments-plans', label: isLearner ? t('payments.plans.titleStudent') : t('nav.paymentPlans'), path: '/app/payments/plans', icon: null },
+            { id: 'payments-receipts', label: isLearner ? t('payments.receipts.titleStudent') : t('nav.receipts'), path: '/app/payments/receipts', icon: null },
           ],
         },
         {
@@ -202,7 +204,7 @@ export default function Layout() {
                 ]
               : [
                   { id: 'portfolio-gallery', label: t('nav.gallery'), path: '/app/portfolio/gallery', icon: null },
-                  { id: 'portfolio-submissions', label: t('nav.submissions'), path: '/app/portfolio/submissions', icon: null },
+                  { id: 'portfolio-submissions', label: isLearner ? t('portfolio.submission.titleStudent') : t('nav.submissions'), path: '/app/portfolio/submissions', icon: null },
                   { id: 'portfolio-feedback', label: t('nav.feedback'), path: '/app/portfolio/feedback', icon: null },
                 ]),
             { id: 'certificates-completion', label: t('nav.completionCertificates'), path: '/app/certificates/completion', icon: null },

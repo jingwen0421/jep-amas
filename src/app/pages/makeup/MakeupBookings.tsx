@@ -314,7 +314,7 @@ export default function MakeupBookings() {
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-3xl text-[#284342]">{t('makeup.title')}</h1>
+          <h1 className="text-3xl text-[#284342]">{['teacher', 'assistant_teacher'].includes(currentUser.role) ? t('nav.myMakeupJobs') : t('makeup.title')}</h1>
           <p className="text-[#6b6b6b] mt-1">{t('makeup.subtitle')}</p>
         </div>
         {canEdit && (

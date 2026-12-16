@@ -130,16 +130,6 @@ export default function TodayBoard({
 
   return (
     <div className="space-y-4">
-      {!teacherId && (
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <h2 className="text-xl text-[#284342]">{t('today.title')}</h2>
-          {can('/app/schedule') && (
-            <Link to="/app/schedule" className="text-sm px-4 py-2 rounded-lg bg-[#284342] text-[#e9da95] hover:bg-[#1a2f2e]">
-              {t('today.openPlanner')}
-            </Link>
-          )}
-        </div>
-      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {classesSlot ?? (<div className={card}>

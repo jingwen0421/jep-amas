@@ -310,8 +310,15 @@ export default function AdminDashboard() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl text-[#284342] mb-2">{roleTitle}</h1>
-        <p className="text-[#6b6b6b]">{t('dashboard.welcome')}</p>
+        <div className="flex items-start justify-between gap-4 flex-wrap">
+          <div>
+            <h1 className="text-3xl text-[#284342] mb-2">{roleTitle}</h1>
+            <p className="text-[#6b6b6b]">{t('dashboard.welcome')}</p>
+          </div>
+          <Link to="/app/schedule" className="text-sm px-4 py-2 rounded-lg bg-[#284342] text-[#e9da95] hover:bg-[#1a2f2e]">
+            {t('today.openPlanner')}
+          </Link>
+        </div>
         <div className="flex flex-wrap gap-2 mt-4">
           <QuickAction to="/app/students/registration" icon={<Users size={16} />} label={t('dashboard.quickAction.newStudent')} />
           <QuickAction to="/app/students/approval" icon={<AlertCircle size={16} />} label={t('dashboard.quickAction.reviewApplications')} />

@@ -141,9 +141,9 @@ const en = {
   // ==================== Dashboard ====================
   'dashboard.welcome': 'Welcome back to JEP Image Makeup Academy',
   'dashboard.quickActions': 'Quick Actions',
-  'dashboard.title.owner': 'Owner Dashboard',
-  'dashboard.title.superAdmin': 'Super Admin Dashboard',
-  'dashboard.title.admin': 'Admin Dashboard',
+  'dashboard.title.owner': 'Today',
+  'dashboard.title.superAdmin': 'Today',
+  'dashboard.title.admin': 'Today',
   'dashboard.loading': 'Loading dashboard...',
 
   'dashboard.card.activeStudents': 'Active Students',
@@ -215,7 +215,7 @@ const en = {
   'dashboard.fallback.class': 'Class',
 
   // ---- Sales dashboard ----
-  'dashboard.sales.title': 'Sales Dashboard',
+  'dashboard.sales.title': 'Today',
   'dashboard.sales.welcomeExternal': 'Welcome, {name}. External Sales access is limited to assigned students and follow-ups.',
   'dashboard.sales.welcomeInternal': 'Welcome, {name}. Manage leads, student follow-ups and sales-related payment reminders.',
   'dashboard.sales.myLeads': 'My Leads',
@@ -229,7 +229,7 @@ const en = {
   'dashboard.sales.openCrm': 'Open CRM',
 
   // ---- Parent dashboard ----
-  'dashboard.parent.title': 'Parent Dashboard',
+  'dashboard.parent.title': 'Today',
   'dashboard.parent.welcome': 'Welcome back, {name}',
   'dashboard.parent.loading': "Loading your children's progress...",
   'dashboard.parent.noChildren': 'No student profiles are linked to your account yet. Please contact the academy if this looks wrong.',
@@ -243,7 +243,7 @@ const en = {
   'dashboard.parent.fallbackStudent': 'Student',
 
   // ---- Finance dashboard ----
-  'dashboard.finance.title': 'Finance Dashboard',
+  'dashboard.finance.title': 'Today',
   'dashboard.finance.welcome': 'Welcome back, {name}',
   'dashboard.finance.loading': 'Loading financial overview...',
   'dashboard.finance.totalOutstanding': 'Total Outstanding',
@@ -265,7 +265,7 @@ const en = {
   'dashboard.finance.fallbackStudent': 'Student',
 
   // ---- Student dashboard ----
-  'dashboard.student.title': 'My Dashboard',
+  'dashboard.student.title': 'Today',
   'dashboard.student.welcome': 'Welcome back, {name}',
   'dashboard.student.loading': 'Loading your dashboard...',
   'dashboard.student.noProfile': "We couldn't find a student profile linked to your account. Please contact the academy.",
@@ -466,7 +466,7 @@ const en = {
   'students.profile.payment.fallbackType': 'Payment',
 
   // ==================== Students: Progress ====================
-  'students.progress.title': 'Student Progress Tracking',
+  'students.progress.title': 'Progress',
   'students.progress.subtitle': 'Monitor student course completion, attendance and portfolio progress.',
   'students.progress.refresh': 'Refresh',
   'students.progress.overview.avgProgress': 'Avg Progress',
@@ -499,7 +499,7 @@ const en = {
   'students.progress.notificationTitle': 'Your Progress Report',
 
   // ==================== Students: Registration Approval ====================
-  'students.approval.title': 'Registration Approval',
+  'students.approval.title': 'Approval',
   'students.approval.subtitle': 'Review and approve student registration applications',
   'students.approval.summary.pendingReview': 'Pending Review',
   'students.approval.summary.approved': 'Approved',
@@ -642,7 +642,7 @@ const en = {
   'students.registration.successAdmin': 'Student added successfully.',
 
   // ==================== Courses: Categories ====================
-  'courses.categories.title': 'Course Categories',
+  'courses.categories.title': 'Categories',
   'courses.categories.subtitle': 'Organize courses into categories',
   'courses.categories.addCategory': 'Add Category',
   'courses.categories.loading': 'Loading course categories...',
@@ -852,8 +852,8 @@ const en = {
   'notifications.confirmDelete': 'Delete this notification?',
   'notifications.deleteFailed': 'Failed to delete notification: {message}',
   'notifications.updateFailed': 'Failed to update notification: {message}',
-  'notifications.myTitle': 'My Notifications',
-  'notifications.title': 'Notification Center',
+  'notifications.myTitle': 'Notifications',
+  'notifications.title': 'Notifications',
   'notifications.mySubtitle': 'View your personal updates, reminders and alerts.',
   'notifications.subtitle': 'Manage system alerts, reminders and WhatsApp notifications.',
   'notifications.refresh': 'Refresh',
@@ -893,7 +893,7 @@ const en = {
   'notifications.whatsappQueue.markSent': 'Mark Sent',
 
   // ==================== Classes: Scheduling ====================
-  'classScheduling.title': 'Class Scheduling',
+  'classScheduling.title': 'Class Schedule',
   'classScheduling.subtitle': 'Schedule a course module and its student roster together',
   'classScheduling.scheduleClass': 'Schedule Class',
   'classScheduling.conflictsDetected': 'Scheduling Conflicts Detected ({count})',
@@ -968,7 +968,7 @@ const en = {
   'classScheduling.error.rosterSaveFailed': 'Session saved, but the roster failed to save: {message}',
 
   // ==================== Classes: Classroom Allocation ====================
-  'classroomAllocation.title': 'Rooms & Rentals',
+  'classroomAllocation.title': 'Rooms',
   'classroomAllocation.subtitle': 'Monitor room availability, including classes and external co-working rentals.',
   'classroomAllocation.bookRental': 'Book Rental',
   'classroomAllocation.viewDate': 'View Date:',
@@ -1026,7 +1026,7 @@ const en = {
   'classroomAllocation.error.endAfterStart': 'End time must be later than start time.',
 
   // ==================== Communications: Message Templates ====================
-  'messageTemplates.title': 'Message Templates',
+  'messageTemplates.title': 'Templates',
   'messageTemplates.subtitle': 'Reusable content for WhatsApp, Email, and in-app notifications',
   'messageTemplates.createTemplate': 'Create Template',
   'messageTemplates.editTemplate': 'Edit Template',
@@ -1129,7 +1129,7 @@ const en = {
   'payments.receipts.unknownError': 'unknown error',
   'payments.receipts.errorPrintWindow': 'Unable to open print window.',
   'payments.receipts.titleStudent': 'My Receipts',
-  'payments.receipts.title': 'Payment Receipts',
+  'payments.receipts.title': 'Receipts',
   'payments.receipts.subtitleStudent': 'View, print and download your own payment receipts.',
   'payments.receipts.subtitle': 'View, preview, print and download payment receipts.',
   'payments.receipts.refresh': 'Refresh Receipts',
@@ -1223,7 +1223,7 @@ const en = {
   'payments.plans.updatePlanButton': 'Update Plan',
 
   // ==================== Communications: Email ====================
-  'emailComms.title': 'Email Communications',
+  'emailComms.title': 'Email',
   'emailComms.subtitle': "Send and track emails sent through the academy's Gmail",
   'emailComms.composeEmail': 'Compose Email',
   'emailComms.stat.total': 'Total',
@@ -1259,7 +1259,7 @@ const en = {
   'emailComms.error.sendFailed': 'Failed to send email.',
 
   // ==================== Communications: WhatsApp ====================
-  'whatsappComms.title': 'WhatsApp Communications',
+  'whatsappComms.title': 'WhatsApp',
   'whatsappComms.subtitle': 'Queue and send WhatsApp messages',
   'whatsappComms.sendMessage': 'Send Message',
   'whatsappComms.manualBanner': "WhatsApp messages are sent manually through your own WhatsApp — we don't automate this channel (the WhatsApp Business API needs a verified business account and stricter security review). Every message here opens a pre-filled chat for you to review and send yourself, and gets logged below either way.",
@@ -1282,7 +1282,7 @@ const en = {
   'whatsappComms.error.queueFailed': 'Failed to queue message.',
 
   // ==================== Communications: Broadcast ====================
-  'broadcast.title': 'Broadcast Messages',
+  'broadcast.title': 'Broadcast',
   'broadcast.subtitle': 'Send one message to a group — in-app, email, and/or WhatsApp (queued)',
   'broadcast.recipients': 'Recipients',
   'broadcast.group.allStudents': 'All Active Students',
@@ -1593,7 +1593,7 @@ const en = {
   'portfolio.feedback.errorFeedbackFailed': 'Submission updated, but feedback failed: {message}',
 
   // ==================== Portfolio: Student Gallery ====================
-  'portfolio.gallery.title': 'Student Work Gallery',
+  'portfolio.gallery.title': 'Gallery',
   'portfolio.gallery.subtitle': 'View and review student portfolio submissions',
   'portfolio.gallery.loading': 'Loading gallery...',
   'portfolio.gallery.empty': 'No portfolio items found.',
@@ -1614,7 +1614,7 @@ const en = {
 
   // ==================== Portfolio: Assignment Submission ====================
   'portfolio.submission.titleStudent': 'My Portfolio',
-  'portfolio.submission.title': 'Portfolio Submissions',
+  'portfolio.submission.title': 'Submissions',
   'portfolio.submission.subtitleStudent': 'Upload your work and view teacher feedback.',
   'portfolio.submission.subtitleAssistant': 'View student portfolio submissions.',
   'portfolio.submission.subtitle': 'View, submit and track portfolio review status.',
@@ -1650,7 +1650,7 @@ const en = {
   'portfolio.submission.selectPrefix': 'Select {label}',
 
   // ==================== Document Center ====================
-  'documentCenter.title': 'Document Center',
+  'documentCenter.title': 'Documents',
   'documentCenter.subtitle': 'Manage all academy documents and files',
   'documentCenter.uploadDocument': 'Upload Document',
   'documentCenter.stat.totalDocuments': 'Total Documents',
@@ -1691,7 +1691,7 @@ const en = {
 
   // ==================== Reports ====================
   'reports.loading': 'Loading Reports...',
-  'reports.title': 'Reports & Analytics',
+  'reports.title': 'Reports',
   'reports.subtitle': 'Academy performance dashboard and report generation',
   'reports.generator.title': 'Report Generator',
   'reports.generator.reportType': 'Report Type',
@@ -1812,7 +1812,7 @@ const en = {
   'certificates.completion.instructorSignature': 'Instructor Signature',
 
   // ==================== Certificates: Attendance ====================
-  'certificates.attendance.title': 'Full Attendance Certificates',
+  'certificates.attendance.title': 'Attendance Certificates',
   'certificates.attendance.subtitleStudent': 'View and download your full attendance certificates',
   'certificates.attendance.subtitle': 'Award certificates for students with full attendance',
   'certificates.attendance.attendanceRate': 'Attendance Rate',
@@ -1827,7 +1827,7 @@ const en = {
 
   // ==================== CRM ====================
   'crm.page.loading': 'Loading CRM...',
-  'crm.page.title': 'Sales CRM',
+  'crm.page.title': 'Enquiries & Sales',
   'crm.page.subtitle': 'Manage leads, deals, sales team and commission rules.',
   'crm.page.tabDashboard': 'Dashboard',
   'crm.page.tabLeads': 'Leads',
@@ -2130,7 +2130,7 @@ const en = {
   'surveyFeedback.error.createFailed': 'Failed to create survey: {message}',
 
   // ==================== User Management ====================
-  'userManagement.title': 'User & Access Control',
+  'userManagement.title': 'User Management',
   'userManagement.subtitle': 'Manage users, approvals, invitations and system access.',
   'userManagement.addUser': 'Add User',
   'userManagement.tabs.users': 'Users ({count})',
