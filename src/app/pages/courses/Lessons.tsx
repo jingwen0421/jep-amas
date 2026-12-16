@@ -74,6 +74,7 @@ export default function CourseModules() {
 
     setCourses(data || []);
     if (data && data.length > 0) setSelectedCourseId((prev) => prev || data[0].id);
+    else setLoading(false); // nothing to load modules for
     setCoursesLoading(false);
   }
 

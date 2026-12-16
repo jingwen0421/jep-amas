@@ -50,6 +50,10 @@ status:
 
 note:string;
 
+interested_in?:string[];
+
+customer_tags?:string[];
+
 
 
 owner?:{

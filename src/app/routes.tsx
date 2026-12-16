@@ -46,6 +46,10 @@ import CRMPage from './pages/crm/CRMPage';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import EventSignup from './pages/public/EventSignup';
+import DayPlanner from './pages/calendar/DayPlanner';
+import MakeupBookings from './pages/makeup/MakeupBookings';
+import Stock from './pages/stock/Stock';
+import AllCustomers from './pages/customers/AllCustomers';
 
 export const router = createBrowserRouter([
   {
@@ -104,6 +108,10 @@ export const router = createBrowserRouter([
 
       // Unified Calendar
       { path: 'calendar', Component: UnifiedCalendar },
+      { path: 'schedule', Component: DayPlanner },
+      { path: 'makeup-bookings', Component: MakeupBookings },
+      { path: 'stock', Component: Stock },
+      { path: 'customers', Component: AllCustomers },
       { path: 'reschedule-requests', Component: RescheduleRequests },
 
       // Class Management

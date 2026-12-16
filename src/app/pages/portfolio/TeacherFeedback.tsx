@@ -243,7 +243,7 @@ export default function TeacherFeedback() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl text-[#284342]">{t('portfolio.feedback.title')}</h1>
+        <h1 className="text-3xl text-[#284342]">{['teacher', 'assistant_teacher'].includes(localStorage.getItem('userRole') || '') ? t('nav.reviewWork') : t('nav.feedback')}</h1>
         <p className="text-[#6b6b6b] mt-1">
           {t('portfolio.feedback.subtitle')}
         </p>

@@ -34,6 +34,7 @@ import DealsSection from "./components/DealsSection";
 import TeamSection from "./components/TeamSection";
 import CommissionSettingSection 
 from "./components/CommissionSettingSection";
+import { useSearchParams } from "react-router";
 import { supabase } from "../../lib/supabase";
 import { useLanguage } from "../../context/LanguageContext";
 
@@ -60,6 +61,8 @@ type Tab =
 
 export default function CRMPage(){
 const { t } = useLanguage();
+// ?tab=leads opens the Leads tab (used by All Customers' "Add" links).
+const [searchParams]=useSearchParams();
 const [currentUser,setCurrentUser]=useState<any>(null);
 
 
@@ -69,7 +72,7 @@ activeTab,
 
 setActiveTab
 
-]=useState<Tab>("dashboard");
+]=useState<Tab>(searchParams.get("tab")==="leads"?"leads":"dashboard");
 
 
 

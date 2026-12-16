@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
 
 import {
   Plus,
@@ -30,12 +31,40 @@ const STATUS = [
   "Lost",
 ];
 
+// Where the customer came from. The first four are the original values
+// (older leads keep them); the rest let staff record the real channel.
+// Stored as plain text in crm_leads.source.
 const SOURCES = [
   "Company Lead",
   "Self Generated",
   "Walk In",
   "Referral",
+  "Facebook",
+  "Instagram",
+  "Xiaohongshu",
+  "TikTok",
+  "Google / Website",
+  "WhatsApp",
+  "Event / Roadshow",
+  "Existing Customer",
+  "Other",
 ];
+
+const SOURCE_KEYS: Record<string, string> = {
+  "Company Lead": "crm.leadSource.companyLead",
+  "Self Generated": "crm.leadSource.selfGenerated",
+  "Walk In": "crm.leadSource.walkIn",
+  "Referral": "crm.leadSource.referral",
+  "Facebook": "crm.leadSource.facebook",
+  "Instagram": "crm.leadSource.instagram",
+  "Xiaohongshu": "crm.leadSource.xiaohongshu",
+  "TikTok": "crm.leadSource.tiktok",
+  "Google / Website": "crm.leadSource.website",
+  "WhatsApp": "crm.leadSource.whatsapp",
+  "Event / Roadshow": "crm.leadSource.event",
+  "Existing Customer": "crm.leadSource.existingCustomer",
+  "Other": "crm.leadSource.other",
+};
 
 function statusLabel(status: string, t: (key: string) => string) {
   switch (status) {
@@ -56,19 +85,18 @@ function statusLabel(status: string, t: (key: string) => string) {
   }
 }
 
+// What the customer wants, and what kind of customer they are. A person
+// can be several at once (e.g. a student who also buys products).
+const INTERESTS = ["course", "makeup_service", "products", "room_rental"];
+const CUSTOMER_TAGS = ["student", "makeup_customer", "product_buyer", "room_renter", "vip"];
+
+function toggle(list: string[] = [], value: string) {
+  return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
+}
+
 function sourceLabel(source: string, t: (key: string) => string) {
-  switch (source) {
-    case "Company Lead":
-      return t('crm.leadSource.companyLead');
-    case "Self Generated":
-      return t('crm.leadSource.selfGenerated');
-    case "Walk In":
-      return t('crm.leadSource.walkIn');
-    case "Referral":
-      return t('crm.leadSource.referral');
-    default:
-      return source;
-  }
+  const key = SOURCE_KEYS[source];
+  return key ? t(key) : source || "-";
 }
 
 export default function LeadsSection({
@@ -84,6 +112,8 @@ export default function LeadsSection({
 
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
+  const [sourceFilter, setSourceFilter] = useState("All");
+  const [tagFilter, setTagFilter] = useState("All");
   const [showUnassigned, setShowUnassigned] = useState(false);
 
   const [showModal, setShowModal] = useState(false);
@@ -97,7 +127,32 @@ export default function LeadsSection({
     owner_id: "",
     status: "New",
     note: "",
+    interested_in: [] as string[],
+    customer_tags: [] as string[],
   });
+
+  // Prefilled add from All Customers: ?new=1&name=&phone=&tag=
+  const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    if (searchParams.get("new") !== "1") return;
+    const tag = searchParams.get("tag");
+    setEditing(null);
+    setForm({
+      name: searchParams.get("name") || "",
+      phone: searchParams.get("phone") || "",
+      source: "Walk In",
+      owner_id: isAdmin ? "" : currentUser?.id,
+      status: "New",
+      note: "",
+      interested_in: [],
+      customer_tags: tag && CUSTOMER_TAGS.includes(tag) ? [tag] : [],
+    });
+    setShowModal(true);
+    const next = new URLSearchParams(searchParams);
+    ["new", "name", "phone", "tag"].forEach((k) => next.delete(k));
+    setSearchParams(next, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
 
   function openAdd() {
     setEditing(null);
@@ -109,6 +164,8 @@ export default function LeadsSection({
       owner_id: isAdmin ? "" : currentUser.id,
       status: "New",
       note: "",
+      interested_in: [],
+      customer_tags: [],
     });
 
     setShowModal(true);
@@ -124,6 +181,8 @@ export default function LeadsSection({
       owner_id: lead.owner_id,
       status: lead.status,
       note: lead.note || "",
+      interested_in: lead.interested_in || [],
+      customer_tags: lead.customer_tags || [],
     });
 
     setShowModal(true);
@@ -135,13 +194,27 @@ export default function LeadsSection({
       return;
     }
 
-    if (editing) {
-      await updateLead(editing.id, form);
-    } else {
-      await createLead({
-        ...form,
-        owner_id: isAdmin ? form.owner_id : currentUser.id,
-      });
+    // Only send the new tag fields when used, so saving still works on a
+    // database that hasn't had the 2026-12-15 migration applied yet.
+    const payload: any = { ...form };
+    const hasTagColumns = leads.some((l: any) => Array.isArray(l.customer_tags));
+    if (!hasTagColumns && !form.interested_in.length && !form.customer_tags.length) {
+      delete payload.interested_in;
+      delete payload.customer_tags;
+    }
+
+    try {
+      if (editing) {
+        await updateLead(editing.id, payload);
+      } else {
+        await createLead({
+          ...payload,
+          owner_id: isAdmin ? form.owner_id : currentUser.id,
+        });
+      }
+    } catch (error: any) {
+      alert(error?.message || String(error));
+      return;
     }
 
     setShowModal(false);
@@ -174,8 +247,26 @@ export default function LeadsSection({
 
     const unassignedMatch = !showUnassigned || lead.owner_id === null;
 
-    return searchMatch && statusMatch && unassignedMatch;
+    const sourceMatch = sourceFilter === "All" || lead.source === sourceFilter;
+
+    const tagMatch =
+      tagFilter === "All" ||
+      (tagFilter === "potential"
+        ? !(lead.customer_tags || []).length && lead.status !== "Converted"
+        : (lead.customer_tags || []).includes(tagFilter));
+
+    return searchMatch && statusMatch && unassignedMatch && sourceMatch && tagMatch;
   });
+
+  // How many leads came from each source, busiest first, so staff can see
+  // at a glance which channels bring customers in.
+  const sourceCounts = Object.entries(
+    leads.reduce((acc: Record<string, number>, lead: any) => {
+      const key = lead.source || "Other";
+      acc[key] = (acc[key] || 0) + 1;
+      return acc;
+    }, {})
+  ).sort((a: any, b: any) => b[1] - a[1]) as [string, number][];
 
   return (
     <div className="space-y-6">
@@ -192,6 +283,41 @@ export default function LeadsSection({
           {t('crm.leads.addLead')}
         </button>
       </div>
+
+      {sourceCounts.length > 0 && (
+        <div className="bg-white border rounded-2xl p-4">
+          <p className="text-sm text-[#284342] mb-3">
+            {t('crm.leads.whereFrom')}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              onClick={() => setSourceFilter("All")}
+              className={`px-3 py-1.5 rounded-full border text-sm ${
+                sourceFilter === "All"
+                  ? "bg-[#284342] text-[#e9da95] border-[#284342]"
+                  : "hover:bg-gray-100"
+              }`}
+            >
+              {t('crm.leads.sourceAll')} · {leads.length}
+            </button>
+            {sourceCounts.map(([source, count]) => (
+              <button
+                key={source}
+                onClick={() =>
+                  setSourceFilter(sourceFilter === source ? "All" : source)
+                }
+                className={`px-3 py-1.5 rounded-full border text-sm ${
+                  sourceFilter === source
+                    ? "bg-[#284342] text-[#e9da95] border-[#284342]"
+                    : "hover:bg-gray-100"
+                }`}
+              >
+                {sourceLabel(source, t)} · {count}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="bg-white border rounded-2xl p-4 flex gap-4 items-center">
         <div className="flex-1 relative">
@@ -215,6 +341,20 @@ export default function LeadsSection({
           {STATUS.map((status) => (
             <option key={status} value={status}>
               {statusLabel(status, t)}
+            </option>
+          ))}
+        </select>
+
+        <select
+          className="border rounded-xl px-4 py-3"
+          value={tagFilter}
+          onChange={(e) => setTagFilter(e.target.value)}
+        >
+          <option value="All">{t('crm.tag.all')}</option>
+          <option value="potential">{t('crm.tag.potential')}</option>
+          {CUSTOMER_TAGS.map((tag) => (
+            <option key={tag} value={tag}>
+              {t(`crm.tag.${tag}`)}
             </option>
           ))}
         </select>
@@ -265,7 +405,23 @@ export default function LeadsSection({
           <tbody>
             {filtered.map((lead: any) => (
               <tr key={lead.id} className="border-t hover:bg-gray-50">
-                <td className="p-4 truncate">{lead.name}</td>
+                <td className="p-4">
+                  <div className="truncate">{lead.name}</div>
+                  {((lead.customer_tags || []).length > 0 || (lead.interested_in || []).length > 0) && (
+                    <div className="flex flex-wrap gap-1 mt-1">
+                      {(lead.customer_tags || []).map((tag: string) => (
+                        <span key={tag} className="text-[11px] px-2 py-0.5 rounded-full bg-[#284342] text-[#e9da95]">
+                          {t(`crm.tag.${tag}`)}
+                        </span>
+                      ))}
+                      {(lead.interested_in || []).map((i: string) => (
+                        <span key={i} className="text-[11px] px-2 py-0.5 rounded-full border text-[#284342]">
+                          {t(`crm.interest.${i}`)}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </td>
                 <td className="truncate">{lead.phone}</td>
                 <td>{sourceLabel(lead.source, t)}</td>
 
@@ -374,12 +530,52 @@ export default function LeadsSection({
                 value={form.source}
                 onChange={(e) => setForm({ ...form, source: e.target.value })}
               >
+                {form.source && !SOURCES.includes(form.source) && (
+                  <option value={form.source}>{form.source}</option>
+                )}
                 {SOURCES.map((source) => (
                   <option key={source} value={source}>
                     {sourceLabel(source, t)}
                   </option>
                 ))}
               </select>
+            </div>
+
+            <div>
+              <label className="form-label">{t('crm.leads.interestedIn')}</label>
+              <div className="flex flex-wrap gap-2">
+                {INTERESTS.map((i) => (
+                  <button
+                    type="button"
+                    key={i}
+                    onClick={() => setForm({ ...form, interested_in: toggle(form.interested_in, i) })}
+                    className={`px-3 py-1.5 rounded-full border text-sm ${
+                      form.interested_in.includes(i) ? "bg-[#284342] text-[#e9da95] border-[#284342]" : "hover:bg-gray-100"
+                    }`}
+                  >
+                    {t(`crm.interest.${i}`)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label className="form-label">{t('crm.leads.customerType')}</label>
+              <div className="flex flex-wrap gap-2">
+                {CUSTOMER_TAGS.map((tag) => (
+                  <button
+                    type="button"
+                    key={tag}
+                    onClick={() => setForm({ ...form, customer_tags: toggle(form.customer_tags, tag) })}
+                    className={`px-3 py-1.5 rounded-full border text-sm ${
+                      form.customer_tags.includes(tag) ? "bg-[#284342] text-[#e9da95] border-[#284342]" : "hover:bg-gray-100"
+                    }`}
+                  >
+                    {t(`crm.tag.${tag}`)}
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-gray-500 mt-1">{t('crm.leads.customerTypeHint')}</p>
             </div>
 
             {/* ================================

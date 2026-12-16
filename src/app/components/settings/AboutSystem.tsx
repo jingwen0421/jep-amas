@@ -4,7 +4,7 @@ import { useLanguage } from '../../context/LanguageContext';
 export default function AboutSystem() {
   const { t } = useLanguage();
   const items = [
-    { label: t('settings.about.systemName'), value: 'JEP Academy Management System' },
+    { label: t('settings.about.systemName'), value: 'JEP Image Makeup Academy' },
     { label: t('settings.about.version'), value: '1.0.0' },
     { label: t('settings.about.frontend'), value: 'React + TypeScript' },
     { label: t('settings.about.backend'), value: 'Supabase' },

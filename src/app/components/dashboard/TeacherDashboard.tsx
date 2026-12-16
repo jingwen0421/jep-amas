@@ -3,8 +3,6 @@ import { Link } from 'react-router';
 import {
   Calendar,
   Clock,
-  Users,
-  CheckCircle2,
   ClipboardList,
   CalendarClock,
   BadgeCheck,
@@ -14,6 +12,8 @@ import { supabase } from '../../lib/supabase';
 import { getCurrentUser } from '../../utils/session';
 import { getCurrentTeacherId } from '../../utils/teacherAccess';
 import { useLanguage } from '../../context/LanguageContext';
+import TodayBoard from './TodayBoard';
+import { localDate } from '../../utils/staff';
 
 interface TodayLesson {
   id: string;
@@ -51,6 +51,8 @@ export default function TeacherDashboard() {
   const [totalStudents, setTotalStudents] = useState(0);
   const [myEvents, setMyEvents] = useState<UpcomingEvent[]>([]);
   const [availabilityCount, setAvailabilityCount] = useState(0);
+  const [toReview, setToReview] = useState(0);
+  const [reschedules, setReschedules] = useState(0);
 
   useEffect(() => {
     load();
@@ -68,7 +70,7 @@ export default function TeacherDashboard() {
       return;
     }
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localDate();
 
     const [lessonsRes, eventStaffRes, availabilityRes] = await Promise.all([
       supabase
@@ -110,7 +112,7 @@ export default function TeacherDashboard() {
     const lessons = lessonsRes.data || [];
 
     const todays = lessons.filter(
-      (l: any) => l.lesson_datetime && l.lesson_datetime.slice(0, 10) === today
+      (l: any) => l.lesson_datetime && localDate(new Date(l.lesson_datetime)) === today
     );
 
     setTodayLessons(
@@ -179,6 +181,25 @@ export default function TeacherDashboard() {
     );
 
     setAvailabilityCount(availabilityRes.count || 0);
+
+    // Things waiting for this teacher: student work to review, and
+    // reschedule requests for their own classes.
+    const [reviewRes, reschedRes] = await Promise.all([
+      supabase
+        .from('portfolio_items')
+        .select('id, lessons!inner(teacher_id)', { count: 'exact', head: true })
+        .eq('portfolio_status', 'submitted')
+        .eq('lessons.teacher_id', id),
+      supabase
+        .from('reschedule_requests')
+        .select('id, calendar_events!reschedule_requests_calendar_event_id_fkey!inner(teacher_id)', { count: 'exact', head: true })
+        .eq('status', 'pending')
+        .eq('calendar_events.teacher_id', id),
+    ]);
+    if (reviewRes.error) console.warn('Work to review:', reviewRes.error.message);
+    if (reschedRes.error) console.warn('Reschedule requests:', reschedRes.error.message);
+    setToReview(reviewRes.count || 0);
+    setReschedules(reschedRes.count || 0);
     setLoading(false);
   }
 
@@ -200,11 +221,103 @@ export default function TeacherDashboard() {
     load();
   }
 
+  const waiting = [
+    {
+      key: 'confirm',
+      count: unconfirmedLessons.length,
+      label: t('dashboard.teacher.needsConfirmation'),
+      sub: t('dashboard.teacher.classesNotConfirmed'),
+      to: '#confirm',
+      icon: <BadgeCheck size={18} />,
+    },
+    {
+      key: 'review',
+      count: toReview,
+      label: t('dashboard.teacher.toReview'),
+      sub: t('dashboard.teacher.toReviewSub'),
+      to: '/app/portfolio/feedback',
+      icon: <ClipboardList size={18} />,
+    },
+    {
+      key: 'reschedule',
+      count: reschedules,
+      label: t('nav.rescheduleRequests'),
+      sub: t('dashboard.teacher.rescheduleSub'),
+      to: '/app/reschedule-requests',
+      icon: <CalendarClock size={18} />,
+    },
+    {
+      key: 'availability',
+      count: availabilityCount,
+      label: t('dashboard.teacher.unavailableWindows'),
+      sub: t('dashboard.teacher.markedUnavailable'),
+      to: '/app/appointments/availability',
+      icon: <Calendar size={18} />,
+    },
+  ];
+
+  const myClassesCard = (
+    <div className="bg-white rounded-xl p-5 border border-[rgba(40,67,66,0.1)]">
+      <div className="flex items-center justify-between gap-3 mb-3">
+        <h2 className="text-base text-[#284342] flex items-center gap-2">
+          <Clock size={18} />
+          {t('dashboard.teacher.todayClasses')} · {todayLessons.length}
+        </h2>
+        <span className="text-xs text-[#6b6b6b]">
+          {t('dashboard.teacher.myStudents')}: {totalStudents}
+        </span>
+      </div>
+      {todayLessons.length === 0 && <p className="text-sm text-[#6b6b6b]">{t('dashboard.teacher.noClassesToday')}</p>}
+      <div className="space-y-2">
+        {todayLessons.map((lesson) => (
+          <div key={lesson.id} className="p-3 rounded-lg bg-[#f8f8f6]">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs text-[#6b6b6b]">{lesson.time}</span>
+              <p className="text-sm text-[#284342]">{lesson.title}</p>
+              <span
+                className={`text-[10px] px-2 py-0.5 rounded-full ${
+                  lesson.confirmed ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'
+                }`}
+              >
+                {lesson.confirmed ? t('dashboard.teacher.confirmed') : t('dashboard.teacher.unconfirmed')}
+              </span>
+            </div>
+            <p className="text-xs text-[#6b6b6b] mt-1">
+              {lesson.room} · {lesson.studentCount} {t('dashboard.teacher.studentsSuffix')}
+            </p>
+            <div className="flex gap-2 mt-2">
+              {!lesson.confirmed && (
+                <button
+                  onClick={() => confirmLesson(lesson.id)}
+                  disabled={confirmingId === lesson.id}
+                  className="text-xs px-3 py-1.5 rounded-md border border-[rgba(40,67,66,0.25)] text-[#284342] hover:bg-white disabled:opacity-50"
+                >
+                  {confirmingId === lesson.id ? t('dashboard.teacher.confirming') : t('dashboard.teacher.confirm')}
+                </button>
+              )}
+              <Link
+                to={`/app/attendance/daily?date=${localDate()}&lesson=${lesson.id}`}
+                className="text-xs px-3 py-1.5 rounded-md bg-[#284342] text-[#e9da95]"
+              >
+                {t('dashboard.teacher.takeAttendance')}
+              </Link>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl text-[#284342]">{t('dashboard.teacher.title')}</h1>
-        <p className="text-[#6b6b6b] mt-1">{t('dashboard.teacher.welcome', { name: currentUser.name })}</p>
+      <div className="flex items-end justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-3xl text-[#284342]">{t('nav.myDay')}</h1>
+          <p className="text-[#6b6b6b] mt-1">{t('dashboard.teacher.welcome', { name: currentUser.name })}</p>
+        </div>
+        <Link to="/app/schedule" className="text-sm px-4 py-2 rounded-lg bg-[#284342] text-[#e9da95] hover:bg-[#1a2f2e]">
+          {t('today.openPlanner')}
+        </Link>
       </div>
 
       {loading && (
@@ -221,150 +334,72 @@ export default function TeacherDashboard() {
 
       {!loading && teacherId && (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
-            <StatCard
-              icon={<Calendar size={24} />}
-              color="#284342"
-              label={t('dashboard.teacher.todayClasses')}
-              value={todayLessons.length}
-              subtitle={t('dashboard.teacher.scheduledToday')}
-            />
-            <StatCard
-              icon={<BadgeCheck size={24} />}
-              color={unconfirmedLessons.length > 0 ? '#d4183d' : '#2d8659'}
-              label={t('dashboard.teacher.needsConfirmation')}
-              value={unconfirmedLessons.length}
-              subtitle={t('dashboard.teacher.classesNotConfirmed')}
-            />
-            <StatCard
-              icon={<Users size={24} />}
-              color="#6b8e8d"
-              label={t('dashboard.teacher.myStudents')}
-              value={totalStudents}
-              subtitle={t('dashboard.teacher.acrossAllClasses')}
-            />
-            <StatCard
-              icon={<PartyPopper size={24} />}
-              color="#7c3aed"
-              label={t('dashboard.teacher.myEvents')}
-              value={myEvents.length}
-              subtitle={t('dashboard.teacher.upcomingInvolved')}
-            />
-            <StatCard
-              icon={<CalendarClock size={24} />}
-              color="#6b6b6b"
-              label={t('dashboard.teacher.unavailableWindows')}
-              value={availabilityCount}
-              subtitle={t('dashboard.teacher.markedUnavailable')}
-            />
+          <div>
+            <h2 className="text-lg text-[#284342] mb-3">{t('dashboard.teacher.waitingForYou')}</h2>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              {waiting.map((w) =>
+                w.to.startsWith('#') ? (
+                  <a key={w.key} href={w.to} className={waitingClass(w.count)}>
+                    <WaitingBody {...w} />
+                  </a>
+                ) : (
+                  <Link key={w.key} to={w.to} className={waitingClass(w.count)}>
+                    <WaitingBody {...w} />
+                  </Link>
+                )
+              )}
+            </div>
           </div>
 
+          <TodayBoard teacherId={teacherId} classesSlot={myClassesCard} />
+
           {unconfirmedLessons.length > 0 && (
-            <Panel
-              title={t('dashboard.teacher.awaitingConfirmation')}
-              actionLabel={t('dashboard.teacher.viewCalendar')}
-              actionLink="/app/calendar"
-            >
-              <div className="space-y-3">
+            <div id="confirm" className="bg-white rounded-xl p-5 border border-[rgba(40,67,66,0.1)]">
+              <h2 className="text-base text-[#284342] mb-3 flex items-center gap-2">
+                <BadgeCheck size={18} /> {t('dashboard.teacher.awaitingConfirmation')}
+              </h2>
+              <div className="space-y-2">
                 {unconfirmedLessons.map((lesson) => (
-                  <div
-                    key={lesson.id}
-                    className="flex items-center justify-between gap-4 p-4 rounded-lg bg-amber-50 border border-amber-200"
-                  >
-                    <div>
-                      <p className="text-sm text-[#284342]">{lesson.title}</p>
-                      <p className="text-xs text-[#6b6b6b] mt-1">
-                        {lesson.date} • {lesson.time} • {lesson.room}
+                  <div key={lesson.id} className="flex items-center justify-between gap-3 p-3 rounded-lg bg-[#f8f8f6]">
+                    <div className="min-w-0">
+                      <p className="text-sm text-[#284342] truncate">{lesson.title}</p>
+                      <p className="text-xs text-[#6b6b6b]">
+                        {lesson.date} · {lesson.time} · {lesson.room}
                       </p>
                     </div>
                     <button
                       onClick={() => confirmLesson(lesson.id)}
                       disabled={confirmingId === lesson.id}
-                      className="px-3 py-2 rounded-lg bg-[#284342] text-[#e9da95] text-xs hover:bg-[#1a2f2e] transition-colors disabled:opacity-50 flex items-center gap-1.5 shrink-0"
+                      className="shrink-0 text-xs px-3 py-1.5 rounded-md bg-[#284342] text-[#e9da95] disabled:opacity-50"
                     >
-                      <BadgeCheck size={14} />
                       {confirmingId === lesson.id ? t('dashboard.teacher.confirming') : t('dashboard.teacher.confirm')}
                     </button>
                   </div>
                 ))}
               </div>
-            </Panel>
+            </div>
           )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Panel title={t('dashboard.teacher.todayClasses')} actionLabel={t('dashboard.teacher.viewCalendar')} actionLink="/app/calendar">
-              <div className="space-y-3">
-                {todayLessons.length === 0 && (
-                  <p className="text-sm text-[#6b6b6b]">{t('dashboard.teacher.noClassesToday')}</p>
-                )}
-                {todayLessons.map((lesson) => (
-                  <div
-                    key={lesson.id}
-                    className="flex items-start gap-4 p-4 rounded-lg bg-[#f8f8f6]"
-                  >
-                    <div className="flex flex-col items-center">
-                      <Clock size={18} className="text-[#284342] mb-1" />
-                      <span className="text-xs text-[#6b6b6b]">{lesson.time}</span>
-                    </div>
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2">
-                        <p className="text-sm text-[#284342]">{lesson.title}</p>
-                        <span
-                          className={`text-[10px] px-2 py-0.5 rounded-full ${
-                            lesson.confirmed
-                              ? 'bg-green-100 text-green-700'
-                              : 'bg-amber-100 text-amber-700'
-                          }`}
-                        >
-                          {lesson.confirmed ? t('dashboard.teacher.confirmed') : t('dashboard.teacher.unconfirmed')}
-                        </span>
-                      </div>
-                      <p className="text-xs text-[#6b6b6b] mt-1">
-                        {lesson.room} • {lesson.studentCount} {t('dashboard.teacher.studentsSuffix')}
-                      </p>
-                    </div>
+          <div className="bg-white rounded-xl p-5 border border-[rgba(40,67,66,0.1)]">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-base text-[#284342] flex items-center gap-2">
+                <PartyPopper size={18} /> {t('dashboard.teacher.myEvents')}
+              </h2>
+              <Link to="/app/events" className="text-xs text-[#284342] hover:underline">
+                {t('dashboard.teacher.viewAll')}
+              </Link>
+            </div>
+            {myEvents.length === 0 && <p className="text-sm text-[#6b6b6b]">{t('dashboard.teacher.noUpcomingEvents')}</p>}
+            <div className="space-y-2">
+              {myEvents.map((evt) => (
+                <div key={evt.id} className="p-3 rounded-lg bg-[#f8f8f6] flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm text-[#284342] truncate">{evt.title}</p>
+                    <p className="text-xs text-[#6b6b6b] capitalize">{evt.eventKind.replace(/_/g, ' ')}</p>
                   </div>
-                ))}
-              </div>
-            </Panel>
-
-            <Panel
-              title={t('dashboard.teacher.myEvents')}
-              actionLabel={t('dashboard.teacher.viewAll')}
-              actionLink="/app/events"
-            >
-              <div className="space-y-3">
-                {myEvents.length === 0 && (
-                  <p className="text-sm text-[#6b6b6b]">{t('dashboard.teacher.noUpcomingEvents')}</p>
-                )}
-                {myEvents.map((evt) => (
-                  <div
-                    key={evt.id}
-                    className="p-4 rounded-lg bg-[#f8f8f6] flex items-center justify-between"
-                  >
-                    <div>
-                      <p className="text-sm text-[#284342]">{evt.title}</p>
-                      <p className="text-xs text-[#6b6b6b] mt-1 capitalize">
-                        {evt.eventKind.replace(/_/g, ' ')}
-                      </p>
-                    </div>
-                    <span className="text-xs text-[#6b6b6b]">
-                      {new Date(evt.datetime).toLocaleString()}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </Panel>
-          </div>
-
-          <div className="bg-white rounded-xl p-6 border border-[rgba(40,67,66,0.1)]">
-            <h2 className="text-xl text-[#284342] mb-4">{t('dashboard.teacher.quickActions')}</h2>
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-              <QuickAction to="/app/attendance/daily" icon={<CheckCircle2 size={22} />} label={t('dashboard.teacher.takeAttendance')} />
-              <QuickAction to="/app/appointments/availability" icon={<CalendarClock size={22} />} label={t('dashboard.teacher.myAvailability')} />
-              <QuickAction to="/app/calendar" icon={<Calendar size={22} />} label={t('dashboard.teacher.viewCalendar')} />
-              <QuickAction to="/app/events" icon={<PartyPopper size={22} />} label={t('dashboard.teacher.myEvents')} />
-              <QuickAction to="/app/portfolio/feedback" icon={<ClipboardList size={22} />} label={t('dashboard.teacher.portfolioFeedback')} />
+                  <span className="text-xs text-[#6b6b6b] shrink-0">{new Date(evt.datetime).toLocaleString()}</span>
+                </div>
+              ))}
             </div>
           </div>
         </>
@@ -373,67 +408,24 @@ export default function TeacherDashboard() {
   );
 }
 
-function StatCard({
-  icon,
-  color,
-  label,
-  value,
-  subtitle,
-}: {
-  icon: React.ReactNode;
-  color: string;
-  label: string;
-  value: string | number;
-  subtitle: string;
-}) {
-  return (
-    <div className="bg-white rounded-xl p-6 border border-[rgba(40,67,66,0.1)] hover:shadow-lg transition-shadow">
-      <div
-        className="p-3 rounded-lg inline-block mb-4"
-        style={{ backgroundColor: `${color}15` }}
-      >
-        <div style={{ color }}>{icon}</div>
-      </div>
-      <h3 className="text-sm text-[#6b6b6b] mb-1">{label}</h3>
-      <p className="text-2xl text-[#284342]">{value}</p>
-      <p className="text-xs text-[#6b6b6b] mt-2">{subtitle}</p>
-    </div>
-  );
+function waitingClass(count: number) {
+  return `block p-4 rounded-xl border transition-colors ${
+    count > 0
+      ? 'bg-[#e9da95]/25 border-[#e9da95] hover:bg-[#e9da95]/40'
+      : 'bg-white border-[rgba(40,67,66,0.1)] hover:bg-[#f8f8f6]'
+  }`;
 }
 
-function Panel({
-  title,
-  actionLabel,
-  actionLink,
-  children,
-}: {
-  title: string;
-  actionLabel: string;
-  actionLink: string;
-  children: React.ReactNode;
-}) {
+function WaitingBody({ count, label, sub, icon }: { count: number; label: string; sub: string; icon: React.ReactNode }) {
   return (
-    <div className="bg-white rounded-xl p-6 border border-[rgba(40,67,66,0.1)]">
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-xl text-[#284342]">{title}</h2>
-        <Link to={actionLink} className="text-sm text-[#284342] hover:underline">
-          {actionLabel}
-        </Link>
+    <>
+      <div className="flex items-center justify-between text-[#284342]">
+        {icon}
+        <span className="text-2xl">{count}</span>
       </div>
-      {children}
-    </div>
-  );
-}
-
-function QuickAction({ to, icon, label }: { to: string; icon: React.ReactNode; label: string }) {
-  return (
-    <Link
-      to={to}
-      className="p-4 rounded-lg border border-[rgba(40,67,66,0.1)] hover:border-[#e9da95] hover:bg-[#e9da95]/10 transition-colors text-center"
-    >
-      <div className="mx-auto mb-2 text-[#284342] flex justify-center">{icon}</div>
-      <span className="text-sm text-[#284342]">{label}</span>
-    </Link>
+      <p className="text-sm text-[#284342] mt-2">{label}</p>
+      <p className="text-xs text-[#6b6b6b]">{sub}</p>
+    </>
   );
 }
 

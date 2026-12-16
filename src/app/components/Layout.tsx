@@ -6,13 +6,9 @@ import {
   LayoutDashboard,
   Users,
   BookOpen,
-  Calendar,
   CalendarDays,
   ClipboardCheck,
-  PartyPopper,
-  RefreshCw,
-  CreditCard,
-  Briefcase,
+    CreditCard,
   Award,
   MessageSquare,
   BarChart3,
@@ -27,6 +23,7 @@ import {
   X,
   Globe,
   Search,
+  Package,
 } from 'lucide-react';
 
 import { useLanguage } from '../context/LanguageContext';
@@ -103,6 +100,14 @@ export default function Layout() {
     </div>
   );
 
+  // Menu grouped by the daily job. Every page is still here; pages that
+  // belong to one job are children of one item and show as tabs above the
+  // page (see moduleTabs below), so staff rarely need the sidebar.
+  const currentRole = localStorage.getItem('userRole') || 'student';
+  const isTeacher = currentRole === 'teacher' || currentRole === 'assistant_teacher';
+  // Students and parents see their own pages, so the menu says so (the page titles match).
+  const isLearner = currentRole === 'student' || currentRole === 'parent';
+
   const navigationSections: NavSection[] = [
     {
       id: 'general',
@@ -110,7 +115,7 @@ export default function Layout() {
       items: [
         {
           id: 'dashboard',
-          label: t('nav.dashboard'),
+          label: isTeacher ? t('nav.myDay') : t('nav.today'),
           path: '/app/dashboard',
           icon: <LayoutDashboard size={20} />,
         },
@@ -123,138 +128,123 @@ export default function Layout() {
       ],
     },
     {
-      id: 'scheduling',
-      title: t('section.scheduling'),
+      id: 'daily',
+      title: t('section.dailyWork'),
       items: [
         {
-          id: 'calendar',
-          label: t('nav.calendar'),
-          path: '/app/calendar',
-          icon: <CalendarDays size={20} />,
-        },
-        {
-          id: 'reschedule-requests',
-          label: t('nav.rescheduleRequests'),
-          path: '/app/reschedule-requests',
-          icon: <RefreshCw size={20} />,
-        },
-        {
-          id: 'events',
-          label: t('nav.events'),
-          path: '/app/events',
-          icon: <PartyPopper size={20} />,
-        },
-        {
-          id: 'classes',
-          label: t('nav.classes'),
-          icon: <Calendar size={20} />,
-          children: [
-            { id: 'classes-scheduling', label: t('nav.scheduling'), path: '/app/classes/scheduling', icon: null },
-            { id: 'classes-allocation', label: t('nav.classroomAllocation'), path: '/app/classes/allocation', icon: null },
-            { id: 'classes-teacher-availability', label: t('nav.teacherAvailability'), path: '/app/appointments/availability', icon: null },
-          ],
-        },
-        {
-          id: 'attendance',
-          label: t('nav.attendance'),
-          icon: <ClipboardCheck size={20} />,
-          children: [
-            { id: 'attendance-daily', label: t('nav.dailyAttendance'), path: '/app/attendance/daily', icon: null },
-            { id: 'attendance-makeup', label: t('nav.makeupClasses'), path: '/app/attendance/makeup', icon: null },
-            { id: 'attendance-reports', label: t('nav.attendanceReports'), path: '/app/attendance/reports', icon: null },
-          ],
-        },
-      ],
-    },
-    {
-      id: 'students-section',
-      title: t('section.students'),
-      items: [
-        {
-          id: 'students',
-          label: t('nav.students'),
+          id: 'customers',
+          label: t('nav.customers'),
           icon: <Users size={20} />,
           children: [
+            // Registration is reached from the "Register" button on the
+            // Student List, so it doesn't need its own entry.
+            { id: 'all-customers', label: t('nav.allCustomers'), path: '/app/customers', icon: null },
             { id: 'students-list', label: t('nav.studentList'), path: '/app/students/list', icon: null },
-            { id: 'students-registration', label: t('nav.registration'), path: '/app/students/registration', icon: null },
+            { id: 'crm', label: t('nav.enquiriesSales'), path: '/app/crm', icon: null },
             { id: 'students-approval', label: t('nav.approval'), path: '/app/students/approval', icon: null },
             { id: 'students-progress', label: t('nav.progress'), path: '/app/students/progress', icon: null },
           ],
         },
         {
-          id: 'portfolio',
-          label: t('nav.portfolio'),
-          icon: <Briefcase size={20} />,
+          id: 'schedule',
+          label: t('nav.schedule'),
+          icon: <CalendarDays size={20} />,
           children: [
-            { id: 'portfolio-gallery', label: t('nav.gallery'), path: '/app/portfolio/gallery', icon: null },
-            { id: 'portfolio-submissions', label: t('nav.submissions'), path: '/app/portfolio/submissions', icon: null },
-            { id: 'portfolio-feedback', label: t('nav.feedback'), path: '/app/portfolio/feedback', icon: null },
+            { id: 'day-planner', label: t('nav.dayPlanner'), path: '/app/schedule', icon: null },
+            { id: 'calendar', label: t('nav.calendar'), path: '/app/calendar', icon: null },
+            { id: 'makeup-bookings', label: isTeacher ? t('nav.myMakeupJobs') : t('nav.makeupBookings'), path: '/app/makeup-bookings', icon: null },
+            { id: 'classes-allocation', label: t('nav.rooms'), path: '/app/classes/allocation', icon: null },
+            { id: 'events', label: t('nav.events'), path: '/app/events', icon: null },
           ],
         },
         {
-          id: 'certificates',
-          label: t('nav.certificates'),
-          icon: <Award size={20} />,
+          // Everything about running a class, in the order a class happens:
+          // schedule it -> take attendance -> make-up / reschedule -> reports.
+          id: 'classes',
+          label: t('nav.classes'),
+          icon: <ClipboardCheck size={20} />,
           children: [
-            { id: 'certificates-completion', label: t('nav.completion'), path: '/app/certificates/completion', icon: null },
-            { id: 'certificates-attendance', label: t('nav.fullAttendance'), path: '/app/certificates/attendance', icon: null },
+            { id: 'classes-scheduling', label: t('nav.classSchedule'), path: '/app/classes/scheduling', icon: null },
+            { id: 'attendance-daily', label: t('nav.dailyAttendance'), path: '/app/attendance/daily', icon: null },
+            { id: 'attendance-makeup', label: t('nav.makeupClasses'), path: '/app/attendance/makeup', icon: null },
+            { id: 'reschedule-requests', label: t('nav.rescheduleRequests'), path: '/app/reschedule-requests', icon: null },
+            { id: 'classes-teacher-availability', label: isTeacher ? t('nav.myAvailability') : t('nav.teacherAvailability'), path: '/app/appointments/availability', icon: null },
+            { id: 'attendance-reports', label: t('nav.attendanceReports'), path: '/app/attendance/reports', icon: null },
           ],
         },
-      ],
-    },
-    {
-      id: 'courses-section',
-      title: t('section.courses'),
-      items: [
-        { id: 'courses-categories', label: t('nav.categories'), path: '/app/courses/categories', icon: <BookOpen size={20} /> },
-        { id: 'courses-list', label: t('nav.courseList'), path: '/app/courses/list', icon: <BookOpen size={20} /> },
-        { id: 'courses-batches', label: t('nav.classBatches'), path: '/app/courses/batches', icon: <BookOpen size={20} /> },
-        { id: 'courses-lessons', label: t('nav.courseModules'), path: '/app/courses/lessons', icon: <BookOpen size={20} /> },
-      ],
-    },
-    {
-      id: 'finance',
-      title: t('section.finance'),
-      items: [
         {
           id: 'payments',
-          label: t('nav.payments'),
+          label: t('nav.money'),
           icon: <CreditCard size={20} />,
           children: [
-            { id: 'payments-plans', label: t('nav.paymentPlans'), path: '/app/payments/plans', icon: null },
-            { id: 'payments-installments', label: t('nav.installments'), path: '/app/payments/installments', icon: null },
-            { id: 'payments-receipts', label: t('nav.receipts'), path: '/app/payments/receipts', icon: null },
-            { id: 'payments-outstanding', label: t('nav.outstandingBalances'), path: '/app/payments/outstanding', icon: null },
+            // Ordered by the daily job: who owes -> collect -> plans -> receipts.
+            { id: 'payments-outstanding', label: isLearner ? t('payments.outstanding.titleStudent') : t('nav.outstandingBalances'), path: '/app/payments/outstanding', icon: null },
+            { id: 'payments-installments', label: isLearner ? t('payments.installments.titleStudent') : t('nav.installments'), path: '/app/payments/installments', icon: null },
+            { id: 'payments-plans', label: isLearner ? t('payments.plans.titleStudent') : t('nav.paymentPlans'), path: '/app/payments/plans', icon: null },
+            { id: 'payments-receipts', label: isLearner ? t('payments.receipts.titleStudent') : t('nav.receipts'), path: '/app/payments/receipts', icon: null },
+          ],
+        },
+        {
+          id: 'stock',
+          label: t('nav.stock'),
+          path: '/app/stock',
+          icon: <Package size={20} />,
+        },
+        {
+          id: 'student-work',
+          label: t('nav.studentWork'),
+          icon: <Award size={20} />,
+          children: [
+            // Teachers' main job here is reviewing work, so it comes first.
+            ...(isTeacher
+              ? [
+                  { id: 'portfolio-feedback', label: t('nav.reviewWork'), path: '/app/portfolio/feedback', icon: null },
+                  { id: 'portfolio-submissions', label: t('nav.submissions'), path: '/app/portfolio/submissions', icon: null },
+                  { id: 'portfolio-gallery', label: t('nav.gallery'), path: '/app/portfolio/gallery', icon: null },
+                ]
+              : [
+                  { id: 'portfolio-gallery', label: t('nav.gallery'), path: '/app/portfolio/gallery', icon: null },
+                  { id: 'portfolio-submissions', label: isLearner ? t('portfolio.submission.titleStudent') : t('nav.submissions'), path: '/app/portfolio/submissions', icon: null },
+                  { id: 'portfolio-feedback', label: t('nav.feedback'), path: '/app/portfolio/feedback', icon: null },
+                ]),
+            { id: 'certificates-completion', label: t('nav.completionCertificates'), path: '/app/certificates/completion', icon: null },
+            { id: 'certificates-attendance', label: t('nav.attendanceCertificates'), path: '/app/certificates/attendance', icon: null },
+          ],
+        },
+        {
+          id: 'communications',
+          label: t('nav.messages'),
+          icon: <MessageSquare size={20} />,
+          children: [
+            { id: 'comms-whatsapp', label: t('nav.whatsapp'), path: '/app/communications/whatsapp', icon: null },
+            { id: 'comms-email', label: t('nav.email'), path: '/app/communications/email', icon: null },
+            { id: 'comms-broadcast', label: t('nav.broadcast'), path: '/app/communications/broadcast', icon: null },
+            { id: 'comms-templates', label: t('nav.templates'), path: '/app/communications/templates', icon: null },
           ],
         },
       ],
     },
     {
-      id: 'sales',
-      title: t('section.sales'),
+      id: 'setup',
+      title: t('section.setup'),
       items: [
         {
-          id: 'crm',
-          label: t('nav.salesCrm'),
-          path: '/app/crm',
-          icon: <Briefcase size={20} />,
+          id: 'courses',
+          label: t('nav.courses'),
+          icon: <BookOpen size={20} />,
+          children: [
+            { id: 'courses-list', label: t('nav.courseList'), path: '/app/courses/list', icon: null },
+            { id: 'courses-batches', label: t('nav.classBatches'), path: '/app/courses/batches', icon: null },
+            { id: 'courses-lessons', label: t('nav.courseModules'), path: '/app/courses/lessons', icon: null },
+            { id: 'courses-categories', label: t('nav.categories'), path: '/app/courses/categories', icon: null },
+          ],
         },
-      ],
-    },
-    {
-      id: 'communication',
-      title: t('section.communication'),
-      items: [
-        { id: 'comms-whatsapp', label: t('nav.whatsapp'), path: '/app/communications/whatsapp', icon: <MessageSquare size={20} /> },
-        { id: 'comms-email', label: t('nav.email'), path: '/app/communications/email', icon: <MessageSquare size={20} /> },
-        { id: 'comms-broadcast', label: t('nav.broadcast'), path: '/app/communications/broadcast', icon: <MessageSquare size={20} /> },
-        { id: 'comms-templates', label: t('nav.templates'), path: '/app/communications/templates', icon: <MessageSquare size={20} /> },
-      ],
-    },
-    {
-      id: 'administration',
-      title: t('section.administration'),
-      items: [
+        {
+          id: 'reports',
+          label: t('nav.reports'),
+          path: '/app/reports',
+          icon: <BarChart3 size={20} />,
+        },
         {
           id: 'documents',
           label: t('nav.documents'),
@@ -265,13 +255,7 @@ export default function Layout() {
           id: 'survey',
           label: t('nav.surveyFeedback'),
           path: '/app/survey',
-          icon: <BarChart3 size={20} />,
-        },
-        {
-          id: 'reports',
-          label: t('nav.reports'),
-          path: '/app/reports',
-          icon: <BarChart3 size={20} />,
+          icon: <ClipboardCheck size={20} />,
         },
         {
           id: 'users',
@@ -358,6 +342,14 @@ export default function Layout() {
       items: filterNavItemsByRole(section.items),
     }))
     .filter((section) => section.items.length > 0);
+
+  // Pages that belong to the same job (e.g. all Payments pages) are shown as
+  // tabs above the page, so moving between them doesn't need the sidebar.
+  const moduleTabs: NavItem[] =
+    filteredNavigationSections
+      .flatMap((section) => section.items)
+      .find((item) => item.children?.some((child) => isActive(child.path!)))
+      ?.children ?? [];
 
   const activeNavPath = location.pathname;
   const liquid = useLiquidHighlight(navRef, activeNavPath, [
@@ -603,6 +595,23 @@ export default function Layout() {
         </div>
 
         <div className="p-6 lg:p-8">
+          {moduleTabs.length > 1 && (
+            <div className="jep-module-tabs mb-6 -mt-2 flex gap-1 overflow-x-auto border-b border-[rgba(40,67,66,0.12)]">
+              {moduleTabs.map((tab) => (
+                <Link
+                  key={tab.id}
+                  to={tab.path!}
+                  className={`whitespace-nowrap px-4 py-2.5 text-sm border-b-2 -mb-px transition-colors ${
+                    isActive(tab.path!)
+                      ? 'border-[#284342] text-[#284342]'
+                      : 'border-transparent text-[#6b6b6b] hover:text-[#284342]'
+                  }`}
+                >
+                  {tab.label}
+                </Link>
+              ))}
+            </div>
+          )}
           <Outlet />
         </div>
       </main>
