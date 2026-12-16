@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Star, BarChart3, MessageSquare } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useLanguage } from '../context/LanguageContext';
+import { closeOnBackdrop } from '../utils/closeOnBackdrop';
 
 type Translate = (key: string, params?: Record<string, string | number>) => string;
 
@@ -221,7 +222,7 @@ export default function SurveyFeedback() {
       </div>
 
       {viewingSurvey && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4" {...closeOnBackdrop(() => setViewingSurvey(null))}>
           <div className="bg-white rounded-xl max-w-lg w-full p-6">
             <h2 className="text-xl text-[#284342] mb-1">
               {getSurveySubjectLabel(viewingSurvey, t)}

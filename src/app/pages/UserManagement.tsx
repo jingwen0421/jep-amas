@@ -16,6 +16,7 @@ import SecuritySummary from '../components/userManagement/SecuritySummary';
 import PermissionMatrix from '../components/userManagement/PermissionMatrix';
 import InvitationCenter from '../components/userManagement/InvitationCenter';
 import PendingApproval from '../components/userManagement/PendingApproval';
+import { closeOnBackdrop } from '../utils/closeOnBackdrop';
 
 type Tab = 'users' | 'pending' | 'invitations' | 'security';
 
@@ -180,7 +181,7 @@ export default function UserManagement() {
       )}
 
       {viewingUser && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4" {...closeOnBackdrop(() => setViewingUser(null))}>
           <div className="bg-white rounded-xl max-w-md w-full p-6">
             <h2 className="text-xl text-[#284342] mb-6">
               {viewingUser.name}

@@ -43,7 +43,7 @@ export function CreatePlanModal({
   }
 
   return (
-    <Modal>
+    <Modal onClose={onClose}>
       <div className="p-6">
         <h2 className="text-xl text-[#284342] mb-6">{t('payments.plans.createTitle')}</h2>
 

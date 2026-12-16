@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Folder, FileText, Download, Upload, X, Eye } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useLanguage } from '../context/LanguageContext';
+import { closeOnBackdrop } from '../utils/closeOnBackdrop';
 
 const UPLOADER_FALLBACK = '__system__';
 
@@ -328,7 +329,7 @@ export default function DocumentCenter() {
       </div>
 
       {showModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4" {...closeOnBackdrop(() => setShowModal(false))}>
           <div className="bg-white rounded-xl max-w-lg w-full p-6">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-xl text-[#284342]">{t('documentCenter.uploadDocument')}</h2>

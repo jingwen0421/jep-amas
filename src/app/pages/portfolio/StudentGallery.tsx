@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Image as ImageIcon, Eye, Star, MessageSquare } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useLanguage } from '../../context/LanguageContext';
+import { closeOnBackdrop } from '../../utils/closeOnBackdrop';
 
 interface PortfolioItem {
   id: string;
@@ -225,7 +226,7 @@ export default function StudentGallery() {
       </div>
 
       {selectedItem && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4" {...closeOnBackdrop(() => setSelectedItem(null))}>
           <div className="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-auto">
             <div className="p-6 border-b border-[rgba(40,67,66,0.1)]">
               <h2 className="text-xl text-[#284342]">{selectedItem.title}</h2>

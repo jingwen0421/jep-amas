@@ -8,6 +8,7 @@ import {
   sendEmail,
 } from '../../services/communicationService';
 import { useLanguage } from '../../context/LanguageContext';
+import { closeOnBackdrop } from '../../utils/closeOnBackdrop';
 
 const RECIPIENT_FALLBACK = '__recipient_fallback__';
 const SUBJECT_FALLBACK = '__subject_fallback__';
@@ -298,7 +299,7 @@ export default function EmailComms() {
       </div>
 
       {showComposer && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4" {...closeOnBackdrop(() => setShowComposer(false))}>
           <div className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             <div className="p-6 border-b border-[rgba(40,67,66,0.1)] flex items-center justify-between">
               <h2 className="text-xl text-[#284342]">{t('emailComms.composeEmail')}</h2>

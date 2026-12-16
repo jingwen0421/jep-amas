@@ -61,6 +61,7 @@ export default function StudentList() {
         full_name,
         email,
         phone,
+        course,
         status,
         progress,
         enroll_date,
@@ -97,7 +98,7 @@ export default function StudentList() {
         name: student.full_name || student.student_code || t('students.list.unnamedStudent'),
         email: student.email || '-',
         phone: student.phone || '-',
-        course: course?.course_name || '-',
+        course: course?.course_name || student.course || '-',
         batch: batch?.batch_name || '-',
         status: mapStudentStatus(student.status),
         progress: Number(student.progress || 0),
@@ -306,8 +307,8 @@ export default function StudentList() {
                 <TableHead>{t('students.list.table.name')}</TableHead>
                 <TableHead>{t('students.list.table.contact')}</TableHead>
                 <TableHead>{t('students.list.table.course')}</TableHead>
-                <TableHead>{t('students.list.table.batch')}</TableHead>
-                <TableHead>{t('students.list.table.progress')}</TableHead>
+                <TableHead className="hidden xl:table-cell">{t('students.list.table.batch')}</TableHead>
+                <TableHead className="hidden xl:table-cell">{t('students.list.table.progress')}</TableHead>
                 <TableHead>{t('students.list.table.status')}</TableHead>
                 <TableHead>{t('students.list.table.actions')}</TableHead>
               </tr>
@@ -354,31 +355,38 @@ export default function StudentList() {
               {!loading &&
                 filteredStudents.map((student) => (
                   <tr key={student.id} className="hover:bg-[#f8f8f6] transition-colors">
-                    <td className="px-6 py-4 text-sm text-[#6b6b6b]">
+                    <td className="px-6 py-4 text-sm text-[#6b6b6b] whitespace-nowrap">
                       {student.studentCode}
                     </td>
 
                     <td className="px-6 py-4">
                       <p className="text-sm text-[#284342]">{student.name}</p>
-                      <p className="text-xs text-[#6b6b6b] mt-1">
+                      <p className="text-xs text-[#6b6b6b] mt-1 whitespace-nowrap">
                         {t('students.list.joined', { date: student.joinDate })}
                       </p>
                     </td>
 
                     <td className="px-6 py-4">
-                      <p className="text-sm text-[#6b6b6b]">{student.email}</p>
-                      <p className="text-xs text-[#6b6b6b] mt-1">{student.phone}</p>
+                      {student.phone && student.phone !== '-' && (
+                        <p className="text-sm text-[#6b6b6b] whitespace-nowrap">{student.phone}</p>
+                      )}
+                      {student.email && student.email !== '-' && (
+                        <p className="text-xs text-[#6b6b6b] mt-1 break-all">{student.email}</p>
+                      )}
+                      {(!student.phone || student.phone === '-') && (!student.email || student.email === '-') && (
+                        <p className="text-sm text-[#6b6b6b]">-</p>
+                      )}
                     </td>
 
-                    <td className="px-6 py-4 text-sm text-[#6b6b6b]">
-                      {student.course}
+                    <td className="px-6 py-4 text-sm text-[#6b6b6b] min-w-[160px] max-w-[260px]">
+                      <span className="line-clamp-2" title={student.course}>{student.course}</span>
                     </td>
 
-                    <td className="px-6 py-4 text-sm text-[#6b6b6b]">
+                    <td className="hidden xl:table-cell px-6 py-4 text-sm text-[#6b6b6b]">
                       {student.batch}
                     </td>
 
-                    <td className="px-6 py-4">
+                    <td className="hidden xl:table-cell px-6 py-4 min-w-[120px]">
                       <div className="flex items-center gap-2">
                         <div className="flex-1 h-2 bg-[#e8e7e2] rounded-full overflow-hidden">
                           <div
@@ -397,7 +405,7 @@ export default function StudentList() {
                     </td>
 
                     <td className="px-6 py-4">
-                      <div className="flex items-center gap-2 flex-wrap">
+                      <div className="flex items-center gap-1">
                         <Link
                           to={`/app/students/profile/${student.id}`}
                           className="p-2 hover:bg-[#e9da95]/20 rounded-lg transition-colors"
@@ -514,9 +522,9 @@ function SelectFilter({
   );
 }
 
-function TableHead({ children }: { children: React.ReactNode }) {
+function TableHead({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return (
-    <th className="px-6 py-4 text-left text-sm text-[#284342]">
+    <th className={`px-6 py-4 text-left text-sm text-[#284342] ${className}`}>
       {children}
     </th>
   );

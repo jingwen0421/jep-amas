@@ -38,7 +38,7 @@ export function PlanDetailsModal({
   }
 
   return (
-    <Modal maxWidth="max-w-3xl" scrollable>
+    <Modal maxWidth="max-w-3xl" scrollable onClose={onClose}>
       <div className="p-6 border-b border-[rgba(40,67,66,0.1)]">
         <ModalHeader title={t('payments.plans.detailsTitle')} onClose={onClose} />
       </div>

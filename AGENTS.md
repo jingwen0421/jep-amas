@@ -16,8 +16,10 @@ This is a **Vite + React 18 + React Router 7** app (not Next.js), backed by Supa
 - `/app/customers` (`pages/customers/AllCustomers.tsx`) merges students, crm_leads, makeup clients,
   room renters and stock buyers client-side, matching people by the last 9 phone digits, else by name.
 - Admin home (`AdminDashboard.tsx`): shortcut chips, pending actions, `TodayBoard`, money cards, recent students/activity. Today's classes appear only in TodayBoard.
-- Staff how-to guide: `docs/STAFF_GUIDE.md` (+ `.pdf`, Chinese `docs/STAFF_GUIDE.zh.md`/`.zh.pdf`, screenshots in `docs/guide-images/` and `guide-images/zh/`; keep it in step when a flow changes).
+- Staff how-to guide: `docs/STAFF_GUIDE.md` (+ `.pdf`, Chinese `docs/STAFF_GUIDE.zh.md`/`.zh.pdf` is a click-by-click beginner guide with numbered red boxes in `docs/guide-images/zh-steps/`; English screenshots in `docs/guide-images/`; never write the JEP account password in it (public repo); keep it in step when a flow changes).
 - Notifications (`components/notifications/NotificationCenter.tsx`): one list grouped by day, "To do" = WhatsApp to send + failed. The bell counts rows newer than `notificationsSeenAt:<userId>` in localStorage (`utils/notificationSeen.ts`).
+- Notification switches (Settings -> Notifications) save to `notification_preferences` (migration `20261217000000_notification_preferences.sql`, one row per academy + kind); `services/notificationPreferences.ts` `isChannelEnabled()` is checked before sending in `notificationService.ts` and `unifiedNotificationService.ts`.
+- Pop-ups use the `.modal-overlay` class (`styles/glass.css`) so tall forms scroll on small screens; use it for new modals instead of `flex items-center justify-center`, and spread `closeOnBackdrop(close)` (`utils/closeOnBackdrop.ts`) on the overlay so clicking outside closes it.
 - Teacher home (`components/dashboard/TeacherDashboard.tsx`) is one "My Day" board: a "waiting for you" row
   (confirm classes, work to review, reschedule requests, availability) plus `TodayBoard teacherId=` (own jobs,
   own classes via `classesSlot`). The day planner starts teachers on "Only me" (`?who=me|all`).

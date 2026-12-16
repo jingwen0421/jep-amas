@@ -148,3 +148,30 @@
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   :root:has(.jep-app) { --glass-fill: rgba(255, 255, 255, 0.92); --glass-fill-strong: rgba(255, 255, 255, 0.97); }
 }
+
+/* Pop-up windows: centred when they fit, scroll when taller than the screen
+   (so a Save button at the bottom is never cut off on a small laptop). */
+.modal-overlay {
+  display: flex;
+  justify-content: center;
+  overflow-y: auto;
+}
+.modal-overlay > * {
+  margin-top: auto;
+  margin-bottom: auto;
+  flex-shrink: 0;
+}
+
+/* Tables adjust to the screen: headings, badges and action buttons never break
+   into one-letter-per-line columns; tighter padding on tablets; anything still
+   too wide scrolls sideways inside its card instead of squashing. */
+.jep-app main table th { white-space: nowrap; }
+.jep-app main table td span.rounded-full,
+.jep-app main table td .inline-flex.rounded-full { white-space: nowrap; }
+.jep-app main table td:last-child > div.flex { flex-wrap: nowrap; }
+.jep-app main table td:last-child > div.flex > * { flex-shrink: 0; }
+@media (max-width: 1439px) {
+  .jep-app main table th,
+  .jep-app main table td { padding-left: 0.75rem; padding-right: 0.75rem; }
+  .jep-app main table td:last-child > div.flex { gap: 0.125rem; }
+}

@@ -337,7 +337,7 @@ export default function Installments() {
       </div>
 
       {selectedInstallment && canRecordPayment && (
-        <Modal maxWidth="max-w-lg">
+        <Modal maxWidth="max-w-lg" onClose={() => setSelectedInstallment(null)}>
           <div className="p-6">
             <div className="mb-6">
               <ModalHeader title={t('payments.installments.recordPayment')} onClose={() => setSelectedInstallment(null)} />
