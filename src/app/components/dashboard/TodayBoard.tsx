@@ -5,7 +5,7 @@ import { supabase } from '../../lib/supabase';
 import { useLanguage } from '../../context/LanguageContext';
 import { getCurrentUser } from '../../utils/session';
 import { canAccessPath } from '../../utils/permissions';
-import { localDate, localTime } from '../../utils/staff';
+import { fetchStaffOptions, localDate, localTime } from '../../utils/staff';
 
 // The day on one screen: today's classes (with a link straight into
 // attendance), makeup jobs, which rooms are busy right now, enquiries to
@@ -42,9 +42,11 @@ export default function TodayBoard({
   const [followUps, setFollowUps] = useState<{ id: string; name: string; source: string; status: string }[]>([]);
   const [lowStock, setLowStock] = useState<{ name: string; balance: number }[] | null>(null);
   const [now, setNow] = useState(() => new Date());
+  const [staffNames, setStaffNames] = useState<Record<string, string>>({});
 
   useEffect(() => {
     load();
+    fetchStaffOptions().then((list) => setStaffNames(Object.fromEntries(list.map((x) => [x.id, x.name]))));
     const timer = setInterval(() => setNow(new Date()), 60000);
     return () => clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -150,6 +152,7 @@ export default function TodayBoard({
                   <p className="text-sm text-[#284342] truncate">{c.title}</p>
                   <p className="text-xs text-[#6b6b6b]">
                     {localTime(c.starts_at)}–{localTime(c.ends_at)}
+                    {c.teacher_id && staffNames[c.teacher_id] && ` · ${staffNames[c.teacher_id]}`}
                     {c.venue_id && ` · ${rooms.find((r) => r.id === c.venue_id)?.name || ''}`}
                   </p>
                 </div>

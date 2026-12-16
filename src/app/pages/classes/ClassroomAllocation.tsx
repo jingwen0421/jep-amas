@@ -43,6 +43,7 @@ const SOURCE_LABEL_KEYS: Record<string, string> = {
   event_occurrences: 'classroomAllocation.source.event',
   room_rentals: 'classroomAllocation.source.roomRental',
   appointments: 'classroomAllocation.source.appointment',
+  service_bookings: 'nav.makeupBookings',
 };
 
 export default function ClassroomAllocation() {
@@ -548,9 +549,7 @@ export default function ClassroomAllocation() {
                     <td className="px-6 py-4 text-sm text-[#6b6b6b]">{booking.title}</td>
                     <td className="px-6 py-4">
                       <span className="text-xs px-3 py-1 rounded-full bg-[#f8f8f6] border border-[rgba(40,67,66,0.1)] text-[#284342]">
-                        {SOURCE_LABEL_KEYS[booking.sourceTable]
-                          ? t(SOURCE_LABEL_KEYS[booking.sourceTable])
-                          : booking.sourceTable}
+                        {t(SOURCE_LABEL_KEYS[booking.sourceTable] || 'classroomAllocation.source.booking')}
                       </span>
                     </td>
                     <td className="px-6 py-4 text-sm text-[#6b6b6b]">

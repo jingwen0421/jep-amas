@@ -809,7 +809,7 @@ const en = {
 
   // ==================== Settings ====================
   'settings.title': 'Settings',
-  'settings.subtitle': 'Manage notification channels and message templates',
+  'settings.subtitle': 'Notifications, message templates and Google Drive',
   'settings.notificationSettings': 'Notification Settings',
   'settings.notifType.paymentReminders': 'Payment Reminders',
   'settings.notifType.classReminders': 'Class Reminders',

@@ -4,36 +4,36 @@ Source of truth: `src/app/routes.tsx` (routes) and `src/app/utils/permissions.ts
 
 ## Application Structure
 
+The sidebar follows the daily job, not the database. Each group's pages also show as tabs along the top.
+
 ```
-JEP Academy Management System
+JEP Image Makeup Academy
 │
 ├── Public (no login)
 │   ├── Login                      /
 │   ├── Student Registration       /student-registration
-│   ├── Forgot Password            /forgot-password
-│   ├── Reset Password             /reset-password
+│   ├── Forgot / Reset Password    /forgot-password, /reset-password
 │   └── Event Sign-up              /register/:occurrenceId
 │
 └── App (/app, login required)
-    ├── 🏠 Dashboard (role-specific)
-    ├── 🔔 Notification Center
-    ├── 👥 Students: List, Registration, Approval, Profile, Progress
-    ├── 📚 Courses: Categories, Courses, Class Batches, Lessons
-    ├── 📅 Calendar: Unified Calendar, Reschedule Requests
-    ├── 🏫 Classes: Scheduling, Classroom Allocation, Teacher Availability
-    ├── 🎟️ Events: Event Management (sessions, trial classes, consultations, room rentals)
-    ├── ✅ Attendance: Daily, Makeup Classes, Reports
-    ├── 💰 Payments: Plans, Installments, Receipts, Outstanding Balances
-    ├── 🎨 Portfolio: Gallery, Assignment Submission, Teacher Feedback
-    ├── 🎓 Certificates: Completion, Perfect Attendance
-    ├── 💬 Communications: WhatsApp, Email, Broadcast, Templates
-    ├── 🤝 CRM: Leads, Deals, Team, Commission Settings
-    ├── 📊 Reports
-    ├── 📋 Survey & Feedback
-    ├── 📁 Document Center
-    ├── 🔐 User Management (users, invitations, permission matrix, login activity)
-    ├── 📜 Audit Logs
-    └── ⚙️ Settings (about, notification settings, message templates)
+    ├── GENERAL
+    │   ├── Today (teachers: My Day)       /app/dashboard
+    │   └── Notifications                  /app/notifications
+    ├── DAILY WORK
+    │   ├── Customers: All Customers, Student List, Enquiries & Sales (CRM), Approval, Progress
+    │   ├── Schedule:  Day Planner, Calendar, Makeup Bookings (teachers: My Makeup Jobs), Rooms, Events
+    │   ├── Classes:   Class Schedule, Daily Attendance, Make-up Classes, Reschedule Requests,
+    │   │              Availability (teachers: My Availability), Attendance Reports
+    │   ├── Money:     Outstanding Balances, Installments, Payment Plans, Receipts
+    │   ├── Stock
+    │   ├── Student Work: Gallery, Submissions, Feedback (teachers: Review Work first),
+    │   │                 Completion and Attendance Certificates
+    │   └── Messages:  WhatsApp, Email, Broadcast, Templates
+    └── SETUP
+        ├── Courses: Courses, Class Batches, Course Modules, Categories
+        ├── Reports, Documents, Survey & Feedback
+        ├── User Management, Audit Logs
+        └── Settings (notifications, message templates, Google Drive, about)
 ```
 
 ## URL Routes
@@ -52,7 +52,7 @@ JEP Academy Management System
 
 | Module | Route | Page |
 |--------|-------|------|
-| **Dashboard** | `/app/dashboard` | Role-based dashboard |
+| **Dashboard** | `/app/dashboard` | Role-based dashboard (admin: Today; teacher: My Day) |
 | | `/app/notifications` | Notification Center |
 | | `/app/access-denied` | Shown when a role lacks access |
 | **Students** | `/app/students/list` | Student List |
@@ -64,6 +64,10 @@ JEP Academy Management System
 | | `/app/courses/list` | Courses |
 | | `/app/courses/batches` | Class Batches |
 | | `/app/courses/lessons` | Lessons |
+| **Daily work** | `/app/schedule` | Day Planner (`?date=`, `?by=staff\|room`, `?who=me\|all`) |
+| | `/app/makeup-bookings` | Makeup Bookings (`?new=1&date=&time=&staff=`) |
+| | `/app/customers` | All Customers |
+| | `/app/stock` | Stock |
 | **Calendar** | `/app/calendar` | Unified Calendar |
 | | `/app/reschedule-requests` | Reschedule Requests |
 | **Classes** | `/app/classes/scheduling` | Class Scheduling |
@@ -134,4 +138,4 @@ Notes:
 
 ---
 
-*Last Updated: October 2026*
+*Last Updated: December 2026*

@@ -807,7 +807,7 @@ const zh: Record<string, string> = {
 
   // ==================== Settings ====================
   'settings.title': '设置',
-  'settings.subtitle': '管理通知渠道与消息模板',
+  'settings.subtitle': '通知、消息模板与 Google Drive',
   'settings.notificationSettings': '通知设置',
   'settings.notifType.paymentReminders': '付款提醒',
   'settings.notifType.classReminders': '上课提醒',

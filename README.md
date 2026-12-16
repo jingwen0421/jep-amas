@@ -11,6 +11,8 @@
 
 ## 📋 Table of Contents
 
+> Staff how-to: [docs/STAFF_GUIDE.md](./docs/STAFF_GUIDE.md)
+
 - [Overview](#overview)
 - [Features](#features)
 - [Modules](#modules)
@@ -42,6 +44,8 @@ AMAS is a web application built specifically for JEP Image Makeup Academy (Malay
 - 💬 Notification center with WhatsApp and email, reminders and templates
 - 🎓 Completion and perfect-attendance certificates
 - 📊 Reports, analytics, user management and audit logs
+- 🗓️ A day planner (by staff or room, drag to move), makeup bookings, stock and one list of all customers
+- 📁 Google Drive: students' work is copied to Drive; folders for other areas are set in Settings
 
 ---
 
@@ -63,7 +67,8 @@ AMAS is a web application built specifically for JEP Image Makeup Academy (Malay
 
 | Module | Pages |
 |--------|-------|
-| **Dashboard & Core** | Role dashboards, Reports, Document Center, Survey/Feedback, Settings, Notification Center |
+| **Daily work** | Today board (admin) / My Day (teacher), Day Planner with drag to move, Makeup Bookings, Stock, All Customers |
+| **Dashboard & Core** | Role dashboards, Reports, Document Center, Survey/Feedback, Settings (incl. Google Drive), Notification Center |
 | **Students** | List, Registration (public and internal), Approval, Profile, Progress |
 | **Courses** | Categories, Courses, Class Batches, Lessons |
 | **Calendar & Classes** | Unified Calendar, Reschedule Requests, Scheduling, Classroom Allocation |

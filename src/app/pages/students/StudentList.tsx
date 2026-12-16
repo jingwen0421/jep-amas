@@ -468,9 +468,6 @@ export default function StudentList() {
             {t('students.list.showingCount', { shown: filteredStudents.length, total: students.length })}
           </p>
 
-          <p className="text-xs text-[#6b6b6b]">
-            {t('students.list.paginationNote')}
-          </p>
         </div>
       </div>
     </div>

@@ -2,11 +2,9 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import {
   Users,
-  Calendar,
   DollarSign,
   AlertCircle,
   CheckCircle2,
-  Clock,
   FileText,
   MessageSquare,
   CreditCard,
@@ -16,15 +14,6 @@ import {
 import { supabase } from '../../lib/supabase';
 import { useLanguage } from '../../context/LanguageContext';
 import TodayBoard from './TodayBoard';
-
-interface TodayClass {
-  id: string;
-  time: string;
-  course: string;
-  teacher: string;
-  room: string;
-  students: number;
-}
 
 type ActionType = 'registration' | 'portfolio' | 'event' | 'outstanding';
 
@@ -64,7 +53,6 @@ export default function AdminDashboard() {
     todayLessonsCount: 0,
     totalLessons: 0,
   });
-  const [todaysClasses, setTodaysClasses] = useState<TodayClass[]>([]);
   const [pendingActions, setPendingActions] = useState<ActionItem[]>([]);
   const [recentStudents, setRecentStudents] = useState<RecentStudent[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
@@ -281,27 +269,6 @@ export default function AdminDashboard() {
 
     setPendingActions(actions.slice(0, 6));
 
-    setTodaysClasses(
-      todayLessons.map((lesson: any) => {
-        const enrollments = lesson.class_batches?.enrollments || [];
-        const activeEnrollments = enrollments.filter(
-          (e: any) => String(e.enrollment_status).toLowerCase() === 'active'
-        );
-
-        return {
-          id: lesson.id,
-          time: new Date(lesson.lesson_datetime).toTimeString().slice(0, 5),
-          course:
-            lesson.class_batches?.courses?.course_name ||
-            lesson.lesson_title ||
-            t('dashboard.fallback.class'),
-          teacher: getTeacherName(lesson.teachers),
-          room: lesson.classrooms?.room_name || '-',
-          students: activeEnrollments.length,
-        };
-      })
-    );
-
     setRecentStudents(
       (recentStudentsRes.data || []).map((enrollment: any) => {
         const student = getSingle(enrollment.students);
@@ -337,14 +304,49 @@ export default function AdminDashboard() {
       ? t('dashboard.title.superAdmin')
       : t('dashboard.title.admin');
 
+  // One screen, top to bottom: shortcuts, what needs attention, today,
+  // money, then recent students and activity. Today's classes live only in
+  // the Today board (no second list or count card).
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl text-[#284342] mb-2">{roleTitle}</h1>
-        <p className="text-[#6b6b6b]">
-          {t('dashboard.welcome')}
-        </p>
+        <p className="text-[#6b6b6b]">{t('dashboard.welcome')}</p>
+        <div className="flex flex-wrap gap-2 mt-4">
+          <QuickAction to="/app/students/registration" icon={<Users size={16} />} label={t('dashboard.quickAction.newStudent')} />
+          <QuickAction to="/app/students/approval" icon={<AlertCircle size={16} />} label={t('dashboard.quickAction.reviewApplications')} />
+          <QuickAction to="/app/payments/installments" icon={<DollarSign size={16} />} label={t('dashboard.quickAction.recordPayment')} />
+          <QuickAction to="/app/attendance/daily" icon={<CheckCircle2 size={16} />} label={t('dashboard.quickAction.takeAttendance')} />
+          <QuickAction to="/app/portfolio/feedback" icon={<MessageSquare size={16} />} label={t('dashboard.quickAction.reviewPortfolio')} />
+          <QuickAction to="/app/events" icon={<PartyPopper size={16} />} label={t('dashboard.quickAction.manageEvents')} />
+          <QuickAction to="/app/reports" icon={<FileText size={16} />} label={t('dashboard.quickAction.reports')} />
+        </div>
       </div>
+
+      {!loading && pendingActions.length > 0 && (
+        <div className="bg-white rounded-xl p-5 border border-[rgba(40,67,66,0.1)]">
+          <div className="flex items-center gap-2 mb-3">
+            <AlertCircle size={18} className="text-[#d4183d]" />
+            <h2 className="text-base text-[#284342]">{t('dashboard.pendingActions')} · {pendingActions.length}</h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+            {pendingActions.map((item) => (
+              <Link
+                key={item.id}
+                to={item.link}
+                className="flex items-start gap-3 p-3 rounded-lg bg-[#f8f8f6] hover:bg-[#e9da95]/20 transition-colors"
+              >
+                <div className={`${item.color} mt-0.5`}>{item.icon}</div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm text-[#284342]">{t(`dashboard.action.${item.type}`)}</p>
+                  <p className="text-xs text-[#6b6b6b] mt-0.5 truncate">{item.description}</p>
+                </div>
+                <span className="text-xs text-[#284342] shrink-0">{t('dashboard.open')}</span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
 
       <TodayBoard />
 
@@ -356,212 +358,75 @@ export default function AdminDashboard() {
 
       {!loading && (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <DashboardStatCard
               title={t('dashboard.card.activeStudents')}
               value={stats.activeStudents}
               subtitle={t('dashboard.card.activeStudentsSub')}
-              icon={<Users size={24} />}
+              icon={<Users size={22} />}
               color="#284342"
             />
             <DashboardStatCard
               title={t('dashboard.card.revenue')}
               value={`RM ${stats.totalPaid.toLocaleString()}`}
-              subtitle={t('dashboard.card.revenueSub', { rate: stats.collectionRate })}
-              icon={<DollarSign size={24} />}
+              subtitle={`${t('dashboard.totalExpected')}: RM ${stats.totalExpected.toLocaleString()}`}
+              icon={<DollarSign size={22} />}
               color="#2d8659"
+              progress={stats.collectionRate}
+              progressLabel={`${t('dashboard.collectionRate')} ${stats.collectionRate}%`}
             />
             <DashboardStatCard
               title={t('dashboard.card.outstanding')}
               value={`RM ${stats.outstandingFees.toLocaleString()}`}
               subtitle={t('dashboard.card.outstandingSub')}
-              icon={<CreditCard size={24} />}
+              icon={<CreditCard size={22} />}
               color="#d4183d"
+              to="/app/payments/outstanding"
             />
-            <DashboardStatCard
-              title={t('dashboard.card.todayClasses')}
-              value={stats.todayLessonsCount}
-              subtitle={t('dashboard.card.todayClassesSub', { count: stats.totalLessons })}
-              icon={<Calendar size={24} />}
-              color="#6b8e8d"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="bg-white rounded-xl p-6 border border-[rgba(40,67,66,0.1)] lg:col-span-2">
-              <div className="flex items-center gap-2 mb-6">
-                <AlertCircle size={20} className="text-[#d4183d]" />
-                <h2 className="text-xl text-[#284342]">{t('dashboard.pendingActions')}</h2>
-              </div>
-
-              <div className="space-y-3">
-                {pendingActions.length === 0 && (
-                  <p className="text-sm text-[#6b6b6b]">
-                    {t('dashboard.noUrgentActions')}
-                  </p>
-                )}
-
-                {pendingActions.map((item) => (
-                  <Link
-                    key={item.id}
-                    to={item.link}
-                    className="flex items-start gap-3 p-4 rounded-lg bg-[#f8f8f6] hover:bg-[#e9da95]/20 transition-colors"
-                  >
-                    <div className={`${item.color} mt-0.5`}>{item.icon}</div>
-                    <div className="flex-1">
-                      <p className="text-sm text-[#284342]">{t(`dashboard.action.${item.type}`)}</p>
-                      <p className="text-xs text-[#6b6b6b] mt-1">
-                        {item.description}
-                      </p>
-                    </div>
-                    <span className="text-xs text-[#284342]">{t('dashboard.open')}</span>
-                  </Link>
-                ))}
-              </div>
-            </div>
-
-            <div className="bg-white rounded-xl p-6 border border-[rgba(40,67,66,0.1)]">
-              <h2 className="text-xl text-[#284342] mb-6">{t('dashboard.revenueSnapshot')}</h2>
-
-              <div className="space-y-4">
-                <RevenueLine
-                  label={t('dashboard.totalExpected')}
-                  value={`RM ${stats.totalExpected.toLocaleString()}`}
-                  color="text-[#284342]"
-                />
-                <RevenueLine
-                  label={t('dashboard.paid')}
-                  value={`RM ${stats.totalPaid.toLocaleString()}`}
-                  color="text-green-700"
-                />
-                <RevenueLine
-                  label={t('dashboard.outstanding')}
-                  value={`RM ${stats.outstandingFees.toLocaleString()}`}
-                  color="text-[#d4183d]"
-                />
-                <RevenueLine
-                  label={t('dashboard.collectionRate')}
-                  value={`${stats.collectionRate}%`}
-                  color="text-[#284342]"
-                />
-
-                <div className="w-full h-3 bg-[#f8f8f6] rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-[#284342]"
-                    style={{ width: `${stats.collectionRate}%` }}
-                  />
-                </div>
-              </div>
-            </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <DashboardPanel
-              title={t('dashboard.todaysClasses')}
-              actionLabel={t('dashboard.viewCalendar')}
-              actionLink="/app/calendar"
-            >
-              <div className="space-y-4">
-                {todaysClasses.length === 0 && (
-                  <p className="text-sm text-[#6b6b6b]">{t('dashboard.noClassesToday')}</p>
-                )}
-
-                {todaysClasses.map((cls) => (
-                  <div
-                    key={cls.id}
-                    className="flex items-start gap-4 p-4 rounded-lg bg-[#f8f8f6]"
-                  >
-                    <div className="flex flex-col items-center">
-                      <Clock size={20} className="text-[#284342] mb-1" />
-                      <span className="text-xs text-[#6b6b6b]">{cls.time}</span>
-                    </div>
-
-                    <div className="flex-1">
-                      <h3 className="text-sm text-[#284342] mb-1">
-                        {cls.course}
-                      </h3>
-                      <p className="text-xs text-[#6b6b6b]">
-                        {cls.teacher} • {cls.room} • {cls.students} {t('dashboard.activeStudentsSuffix')}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </DashboardPanel>
-
             <DashboardPanel
               title={t('dashboard.recentStudents')}
               actionLabel={t('dashboard.viewStudents')}
               actionLink="/app/students/list"
             >
-              <div className="space-y-3">
+              <div className="space-y-2">
                 {recentStudents.length === 0 && (
                   <p className="text-sm text-[#6b6b6b]">{t('dashboard.noRecentStudents')}</p>
                 )}
-
                 {recentStudents.map((student) => (
-                  <div
-                    key={student.id}
-                    className="p-4 rounded-lg bg-[#f8f8f6] flex items-center justify-between"
-                  >
-                    <div>
-                      <p className="text-sm text-[#284342]">{student.name}</p>
-                      <p className="text-xs text-[#6b6b6b] mt-1">
-                        {student.course}
-                      </p>
+                  <div key={student.id} className="p-3 rounded-lg bg-[#f8f8f6] flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-sm text-[#284342] truncate">{student.name}</p>
+                      <p className="text-xs text-[#6b6b6b] mt-0.5 truncate">{student.course}</p>
                     </div>
-                    <span className="text-xs text-[#6b6b6b]">{student.date}</span>
+                    <span className="text-xs text-[#6b6b6b] shrink-0">{student.date}</span>
                   </div>
                 ))}
               </div>
             </DashboardPanel>
-          </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <DashboardPanel
               title={t('dashboard.recentActivities')}
               actionLabel={t('dashboard.viewLogs')}
               actionLink="/app/audit"
             >
-              <div className="space-y-3">
+              <div className="space-y-2">
                 {activities.length === 0 && (
                   <p className="text-sm text-[#6b6b6b]">{t('dashboard.noRecentActivities')}</p>
                 )}
-
                 {activities.map((activity) => (
-                  <div
-                    key={activity.id}
-                    className="p-4 rounded-lg border border-[rgba(40,67,66,0.1)]"
-                  >
-                    <div className="flex items-start justify-between mb-1">
-                      <p className="text-sm text-[#284342]">
-                        {getReadableActivity(activity.log, t)}
-                      </p>
-                      <span className="text-xs text-[#6b6b6b]">
-                        {activity.log.module || '-'}
-                      </span>
+                  <div key={activity.id} className="p-3 rounded-lg bg-[#f8f8f6] flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-sm text-[#284342]">{getReadableActivity(activity.log, t)}</p>
+                      <p className="text-xs text-[#6b6b6b] mt-0.5">{activity.time}</p>
                     </div>
-                    <p className="text-xs text-[#6b6b6b] mt-2">
-                      {activity.time}
-                    </p>
+                    <span className="text-xs text-[#6b6b6b] shrink-0">{activity.log.module || '-'}</span>
                   </div>
                 ))}
               </div>
             </DashboardPanel>
-
-            <div className="bg-white rounded-xl p-6 border border-[rgba(40,67,66,0.1)]">
-              <h2 className="text-xl text-[#284342] mb-4">{t('dashboard.quickActions')}</h2>
-
-              <div className="grid grid-cols-2 gap-4">
-                <QuickAction to="/app/students/registration" icon={<Users size={24} />} label={t('dashboard.quickAction.newStudent')} />
-                <QuickAction to="/app/students/approval" icon={<AlertCircle size={24} />} label={t('dashboard.quickAction.reviewApplications')} />
-                <QuickAction to="/app/payments/installments" icon={<DollarSign size={24} />} label={t('dashboard.quickAction.recordPayment')} />
-                <QuickAction to="/app/attendance/daily" icon={<CheckCircle2 size={24} />} label={t('dashboard.quickAction.takeAttendance')} />
-                <QuickAction to="/app/portfolio/feedback" icon={<MessageSquare size={24} />} label={t('dashboard.quickAction.reviewPortfolio')} />
-                <QuickAction to="/app/events" icon={<PartyPopper size={24} />} label={t('dashboard.quickAction.manageEvents')} />
-                <QuickAction to="/app/reports" icon={<FileText size={24} />} label={t('dashboard.quickAction.reports')} />
-              </div>
-            </div>
           </div>
         </>
       )}
@@ -575,26 +440,46 @@ function DashboardStatCard({
   subtitle,
   icon,
   color,
+  progress,
+  progressLabel,
+  to,
 }: {
   title: string;
   value: string | number;
   subtitle: string;
   icon: React.ReactNode;
   color: string;
+  progress?: number;
+  progressLabel?: string;
+  to?: string;
 }) {
-  return (
-    <div className="bg-white rounded-xl p-6 border border-[rgba(40,67,66,0.1)] hover:shadow-lg transition-shadow">
-      <div
-        className="p-3 rounded-lg inline-block mb-4"
-        style={{ backgroundColor: `${color}15` }}
-      >
-        <div style={{ color }}>{icon}</div>
+  const body = (
+    <>
+      <div className="flex items-center gap-3">
+        <div className="p-2.5 rounded-lg" style={{ backgroundColor: `${color}15`, color }}>
+          {icon}
+        </div>
+        <h3 className="text-sm text-[#6b6b6b]">{title}</h3>
       </div>
-
-      <h3 className="text-sm text-[#6b6b6b] mb-1">{title}</h3>
-      <p className="text-2xl text-[#284342]">{value}</p>
-      <p className="text-xs text-[#6b6b6b] mt-2">{subtitle}</p>
-    </div>
+      <p className="text-2xl text-[#284342] mt-3">{value}</p>
+      <p className="text-xs text-[#6b6b6b] mt-1">{subtitle}</p>
+      {progress !== undefined && (
+        <div className="mt-3">
+          <div className="w-full h-2 bg-[#f8f8f6] rounded-full overflow-hidden">
+            <div className="h-full bg-[#284342]" style={{ width: `${Math.min(100, progress)}%` }} />
+          </div>
+          {progressLabel && <p className="text-xs text-[#6b6b6b] mt-1">{progressLabel}</p>}
+        </div>
+      )}
+    </>
+  );
+  const cls = 'block bg-white rounded-xl p-5 border border-[rgba(40,67,66,0.1)]';
+  return to ? (
+    <Link to={to} className={cls + ' hover:shadow-lg transition-shadow'}>
+      {body}
+    </Link>
+  ) : (
+    <div className={cls}>{body}</div>
   );
 }
 
@@ -622,22 +507,6 @@ function DashboardPanel({
   );
 }
 
-function RevenueLine({
-  label,
-  value,
-  color,
-}: {
-  label: string;
-  value: string;
-  color: string;
-}) {
-  return (
-    <div className="flex items-center justify-between">
-      <span className="text-sm text-[#6b6b6b]">{label}</span>
-      <span className={`text-lg ${color}`}>{value}</span>
-    </div>
-  );
-}
 
 function QuickAction({
   to,
@@ -651,12 +520,10 @@ function QuickAction({
   return (
     <Link
       to={to}
-      className="p-4 rounded-lg border border-[rgba(40,67,66,0.1)] hover:border-[#e9da95] hover:bg-[#e9da95]/10 transition-colors text-center"
+      className="flex items-center gap-2 px-3 py-2 rounded-full border border-[rgba(40,67,66,0.15)] bg-white/70 hover:border-[#e9da95] hover:bg-[#e9da95]/30 transition-colors text-sm text-[#284342]"
     >
-      <div className="mx-auto mb-2 text-[#284342] flex justify-center">
-        {icon}
-      </div>
-      <span className="text-sm text-[#284342]">{label}</span>
+      {icon}
+      <span>{label}</span>
     </Link>
   );
 }

@@ -15,6 +15,8 @@ This is a **Vite + React 18 + React Router 7** app (not Next.js), backed by Supa
   makeup_classes, event_occurrences — see `DRAG_RULES`), never `calendar_events`; DB triggers sync it.
 - `/app/customers` (`pages/customers/AllCustomers.tsx`) merges students, crm_leads, makeup clients,
   room renters and stock buyers client-side, matching people by the last 9 phone digits, else by name.
+- Admin home (`AdminDashboard.tsx`): shortcut chips, pending actions, `TodayBoard`, money cards, recent students/activity. Today's classes appear only in TodayBoard.
+- Staff how-to guide: `docs/STAFF_GUIDE.md` (keep it in step when a flow changes).
 - Teacher home (`components/dashboard/TeacherDashboard.tsx`) is one "My Day" board: a "waiting for you" row
   (confirm classes, work to review, reschedule requests, availability) plus `TodayBoard teacherId=` (own jobs,
   own classes via `classesSlot`). The day planner starts teachers on "Only me" (`?who=me|all`).
