@@ -389,7 +389,7 @@ export default function Layout() {
   return (
     <div className="jep-app min-h-screen bg-[#f8f8f6] flex">
       <aside
-        className={`fixed lg:static inset-y-0 left-0 z-50 w-72 bg-[#284342] transform transition-transform duration-300 ${
+        className={`fixed lg:static inset-y-0 left-0 z-50 w-64 xl:w-72 bg-[#284342] transform transition-transform duration-300 ${
           isMobileMenuOpen
             ? 'translate-x-0'
             : '-translate-x-full lg:translate-x-0'
