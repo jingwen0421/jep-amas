@@ -87,12 +87,12 @@ export default function TodayBoard({
     if (can('/app/stock')) {
       const [p, m] = await Promise.all([
         supabase.from('stock_products').select('id, name, low_stock_level').eq('active', true),
-        supabase.from('stock_movements').select('product_id, direction, quantity'),
+        supabase.from('stock_balances').select('product_id, balance'),
       ]);
       if (!p.error && !m.error) {
         const bal: Record<string, number> = {};
         (m.data || []).forEach((mv: any) => {
-          bal[mv.product_id] = (bal[mv.product_id] || 0) + (mv.direction === 'in' ? mv.quantity : -mv.quantity);
+          bal[mv.product_id] = Number(mv.balance);
         });
         setLowStock(
           (p.data || [])

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Plus,
   X,
@@ -19,12 +19,14 @@ import { closeOnBackdrop } from '../../utils/closeOnBackdrop';
 
 // Stock: products and an in/out ledger. Balance = all "in" minus all "out".
 
+const USE_TYPES = ['teaching', 'sample', 'retail', 'unclassified'] as const;
 const CATEGORIES = ['cosmetics', 'documents', 'accessories', 'other'] as const;
 
 interface Product {
   id: string;
   name: string;
   category: string;
+  usage_type: string;
   unit: string | null;
   low_stock_level: number;
   active: boolean;
@@ -42,7 +44,7 @@ interface Movement {
   created_at: string;
 }
 
-const emptyProduct = { id: '', name: '', category: 'cosmetics', unit: '', low_stock_level: '5', active: true };
+const emptyProduct = { id: '', name: '', category: 'cosmetics', usage_type: 'unclassified', unit: '', low_stock_level: '5', active: true };
 const emptyMove = {
   product_id: '',
   direction: 'out' as 'in' | 'out',
@@ -61,6 +63,10 @@ export default function Stock() {
 
   const [products, setProducts] = useState<Product[]>([]);
   const [movements, setMovements] = useState<Movement[]>([]);
+  const [balances, setBalances] = useState<Record<string, number>>({});
+  const [loadError, setLoadError] = useState('');
+  const [monthOut, setMonthOut] = useState(0);
+  const [usage, setUsage] = useState('all');
   const [loading, setLoading] = useState(true);
   const [category, setCategory] = useState<string>('all');
   const [lowOnly, setLowOnly] = useState(false);
@@ -79,28 +85,25 @@ export default function Stock() {
 
   async function load() {
     setLoading(true);
-    const [p, m] = await Promise.all([
-      supabase.from('stock_products').select('id, name, category, unit, low_stock_level, active').order('name'),
+    const [p, m, b, monthly] = await Promise.all([
+      supabase.from('stock_products').select('id, name, category, usage_type, unit, low_stock_level, active').order('name'),
       supabase
         .from('stock_movements')
         .select('id, product_id, direction, quantity, moved_on, reference, customer_name, notes, created_at')
         .order('moved_on', { ascending: false })
-        .order('created_at', { ascending: false }),
+        .order('created_at', { ascending: false })
+        .limit(1000),
+      supabase.from('stock_balances').select('product_id, balance'),
+      supabase.from('stock_monthly_out').select('total').eq('month', localDate().slice(0,7)+'-01'),
     ]);
     setLoading(false);
-    if (p.error) console.error('Failed to fetch products:', p.error.message);
-    if (m.error) console.error('Failed to fetch stock movements:', m.error.message);
+    const failure = p.error || m.error || b.error || monthly.error;
+    setMonthOut((monthly.data || []).reduce((sum,row)=>sum+Number(row.total),0));
+    setLoadError(failure?.message || '');
     setProducts((p.data || []) as Product[]);
     setMovements((m.data || []) as Movement[]);
+    setBalances(Object.fromEntries((b.data || []).map(row => [row.product_id, Number(row.balance)])));
   }
-
-  const balances = useMemo(() => {
-    const map: Record<string, number> = {};
-    for (const mv of movements) {
-      map[mv.product_id] = (map[mv.product_id] || 0) + (mv.direction === 'in' ? mv.quantity : -mv.quantity);
-    }
-    return map;
-  }, [movements]);
 
   const isLow = (p: Product) => (balances[p.id] || 0) <= p.low_stock_level;
   const productName = (id: string) => products.find((p) => p.id === id)?.name || '-';
@@ -110,6 +113,7 @@ export default function Stock() {
     return (
       (showInactive || p.active) &&
       (category === 'all' || p.category === category) &&
+      (usage === 'all' || p.usage_type === usage) &&
       (!lowOnly || isLow(p)) &&
       (!q || p.name.toLowerCase().includes(q))
     );
@@ -129,6 +133,7 @@ export default function Stock() {
     const payload = {
       name: productForm.name.trim(),
       category: productForm.category,
+      usage_type: productForm.usage_type,
       unit: productForm.unit.trim() || null,
       low_stock_level: Number(productForm.low_stock_level) || 0,
       active: productForm.active,
@@ -145,6 +150,7 @@ export default function Stock() {
 
   async function saveMove() {
     if (!moveForm) return;
+    if (loadError) return setError(loadError);
     setError(null);
     const qty = Number(moveForm.quantity);
     if (!moveForm.product_id) return setError(t('stock.error.product'));
@@ -225,6 +231,7 @@ export default function Stock() {
         </div>
       </div>
 
+      {loadError && <p role="alert" className="p-3 bg-red-50 text-red-800 rounded-lg">{loadError}</p>}
       <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
         <div className="bg-white rounded-xl p-4 border border-[rgba(40,67,66,0.1)]">
           <p className="text-3xl text-[#284342]">{products.filter((p) => p.active).length}</p>
@@ -236,7 +243,7 @@ export default function Stock() {
         </button>
         <div className="bg-white rounded-xl p-4 border border-[rgba(40,67,66,0.1)]">
           <p className="text-3xl text-[#284342]">
-            {movements.filter((m) => m.direction === 'out' && m.moved_on.slice(0, 7) === localDate().slice(0, 7)).reduce((a, m) => a + m.quantity, 0)}
+            {monthOut}
           </p>
           <p className="text-sm text-[#6b6b6b]">{t('stock.outThisMonth')}</p>
         </div>
@@ -244,6 +251,10 @@ export default function Stock() {
 
       <div className="bg-white rounded-xl p-4 border border-[rgba(40,67,66,0.1)] flex flex-wrap gap-3 items-center">
         <button className={chip(category === 'all')} onClick={() => setCategory('all')}>{t('stock.category.all')}</button>
+        <select aria-label={t('stock.usage')} value={usage} onChange={e => setUsage(e.target.value)} className="px-3 py-2 border rounded-lg bg-white text-sm">
+          <option value="all">{t('stock.usage.all')}</option>
+          {USE_TYPES.map(u => <option key={u} value={u}>{t(`stock.usage.${u}`)}</option>)}
+        </select>
         {CATEGORIES.map((c) => (
           <button key={c} className={chip(category === c)} onClick={() => setCategory(c)}>{categoryLabel(c)}</button>
         ))}
@@ -288,7 +299,7 @@ export default function Stock() {
                         <Package size={16} /> {p.name}
                       </button>
                     </td>
-                    <td className="px-4 py-3 text-[#6b6b6b]">{categoryLabel(p.category)}</td>
+                    <td className="px-4 py-3 text-[#6b6b6b]">{categoryLabel(p.category)}<div className="text-xs">{t(`stock.usage.${p.usage_type}`)}</div></td>
                     <td className="px-4 py-3 text-right text-[#284342]">
                       {bal} {p.unit || ''}
                     </td>
@@ -317,6 +328,7 @@ export default function Stock() {
                                 id: p.id,
                                 name: p.name,
                                 category: p.category,
+                                usage_type: p.usage_type,
                                 unit: p.unit || '',
                                 low_stock_level: String(p.low_stock_level),
                                 active: p.active,
@@ -472,6 +484,12 @@ export default function Stock() {
                   <label className="block text-sm text-[#284342] mb-2">{t('stock.field.unit')}</label>
                   <input className={input} value={productForm.unit} onChange={(e) => setProductForm({ ...productForm, unit: e.target.value })} placeholder={t('stock.field.unitPlaceholder')} />
                 </div>
+              </div>
+              <div>
+                <label className="block text-sm text-[#284342] mb-2">{t('stock.usage')}</label>
+                <select className={input} value={productForm.usage_type} onChange={e => setProductForm({...productForm, usage_type: e.target.value})}>
+                  {USE_TYPES.map(u => <option key={u} value={u}>{t(`stock.usage.${u}`)}</option>)}
+                </select>
               </div>
               <div>
                 <label className="block text-sm text-[#284342] mb-2">{t('stock.field.lowLevel')}</label>

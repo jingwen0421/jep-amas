@@ -14,6 +14,8 @@ export const ROLE_ACCESS: Record<UserRole, string[]> = {
   super_admin: ['*'],
 
   admin: [
+    '/app/student-daily-logs',
+    '/app/academy-sales',
     '/app/dashboard',
     '/app/notifications',
     '/app/customers',
@@ -42,6 +44,8 @@ export const ROLE_ACCESS: Record<UserRole, string[]> = {
 
 
   owner: [
+    '/app/student-daily-logs',
+    '/app/academy-sales',
     '/app/dashboard',
     '/app/notifications',
     '/app/customers',
@@ -103,6 +107,7 @@ export const ROLE_ACCESS: Record<UserRole, string[]> = {
     ],
 
   finance: [
+    '/app/academy-sales',
     '/app/dashboard',
     '/app/notifications',
     '/app/students/list',
@@ -151,7 +156,8 @@ export function canAccessPath(role: string, path: string) {
   if (!allowed) return false;
   if (allowed.includes('*')) return true;
 
-  return allowed.some((allowedPath) => path.startsWith(allowedPath));
+  if (path === '/app/access-denied' || path === '/app' || path === '/app/') return true;
+  return allowed.some((allowedPath) => path === allowedPath || path.startsWith(allowedPath + '/'));
 }
 
 export function formatRoleLabel(role: string) {

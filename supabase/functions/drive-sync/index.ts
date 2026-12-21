@@ -44,13 +44,13 @@ function json(data: unknown, status = 200) {
 
 const DRIVE_FOLDER_MIME = 'application/vnd.google-apps.folder';
 
-async function getGoogleAccessToken(serviceAccountKeyJson: string): Promise<string> {
+async function getGoogleAccessToken(serviceAccountKeyJson: string, scope = 'https://www.googleapis.com/auth/drive'): Promise<string> {
   const key = JSON.parse(serviceAccountKeyJson);
   const privateKey = await importPKCS8(key.private_key, 'RS256');
 
   const now = Math.floor(Date.now() / 1000);
   const jwt = await new SignJWT({
-    scope: 'https://www.googleapis.com/auth/drive',
+    scope,
   })
     .setProtectedHeader({ alg: 'RS256', typ: 'JWT' })
     .setIssuer(key.client_email)
@@ -243,6 +243,40 @@ async function handleStatus(userClient: any, serviceClient: any, googleKey?: str
   return json(result);
 }
 
+// Read-only sales synchronisation: the configured spreadsheet remains the source of truth.
+// Never accept an arbitrary spreadsheet ID from the request.
+async function readSales(userClient: any, serviceClient: any, googleKey?: string, requestedTab?: string) {
+  const { data: auth } = await userClient.auth.getUser();
+  if (!auth?.user) return json({ error: 'Authentication required.' }, 401);
+  const { data: me } = await serviceClient.from('users')
+    .select('academy_id, role, status').eq('auth_user_id', auth.user.id).maybeSingle();
+  if (!me || me.status !== 'active' || !['super_admin','admin','owner','finance'].includes(me.role)) {
+    return json({ error: 'Sales access denied.' }, 403);
+  }
+  const sheetId = await settingsFolderId(serviceClient, me.academy_id, 'academy_sales');
+  if (!googleKey || !sheetId) return json({ error: 'Configure JEP ACADEMY SALES in Settings and share the spreadsheet with the Google service account.' }, 400);
+  try {
+    const token = await getGoogleAccessToken(googleKey, 'https://www.googleapis.com/auth/spreadsheets.readonly');
+    const base = 'https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent(sheetId);
+    const headers = { Authorization: 'Bearer ' + token };
+    const meta = await fetch(base + '?fields=properties(title),sheets(properties(title,hidden))', {headers});
+    if (!meta.ok) return json({error:'Could not open the sales spreadsheet. Check Sheets API, sharing and configuration.'}, 502);
+    const d = await meta.json();
+    const tabs: string[] = (d.sheets || []).filter((s:any)=>!s.properties?.hidden).map((s:any)=>s.properties.title);
+    const tab = requestedTab && tabs.includes(requestedTab) ? requestedTab : tabs[0];
+    if (!tab) return json({error:'No visible tab in the configured sales spreadsheet.'}, 400);
+    // Bound each read to a manageable preview, with explicit truncation.
+    const range = "'" + tab.replace(/'/g, "''") + "'!A1:AZ1001";
+    const response = await fetch(base + '/values/' + encodeURIComponent(range) + '?valueRenderOption=FORMATTED_VALUE', {headers});
+    if (!response.ok) return json({error:'Could not read the sales tab.'}, 502);
+    const values = (await response.json()).values || [];
+    return json({ title:d.properties?.title || 'JEP ACADEMY SALES', tabs, tab, values:values.slice(0,1000), limited:values.length >= 1001 || values.some((row:any[])=>row.length >= 52), syncedAt:new Date().toISOString() });
+  } catch (err) {
+    console.error('sales-sync failed:', (err as Error).message);
+    return json({error:'Sales sync failed. Check the Google service account and connection.'}, 502);
+  }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -275,6 +309,10 @@ Deno.serve(async (req: Request) => {
     global: { headers: { Authorization: authHeader } },
   });
   const serviceClient = createClient(supabaseUrl, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+
+  if (body?.action === 'sales') {
+    return readSales(userClient, serviceClient, googleKey, typeof body.tab === 'string' ? body.tab : undefined);
+  }
 
   if (body?.action === 'status') {
     return handleStatus(userClient, serviceClient, googleKey, rootSecret);

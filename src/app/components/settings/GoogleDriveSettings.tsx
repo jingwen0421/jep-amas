@@ -9,7 +9,12 @@ import { checkDriveStatus, DriveStatus, driveFolderId } from '../../services/dri
 // folders are saved now so staff have one place to open them, and so a
 // later Drive feature knows where each kind of file belongs.
 
-export const DRIVE_AREAS = ['student_work', 'customers', 'makeup_jobs', 'stock', 'documents'] as const;
+export const DRIVE_AREAS = ['student_work', 'customers', 'makeup_jobs', 'stock', 'documents', 'academy_sales'] as const;
+
+function sourceId(area: string, link: string) {
+  if (area !== 'academy_sales') return driveFolderId(link);
+  return link.trim().match(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/([A-Za-z0-9_-]+)(?:\/|$)/)?.[1] || null;
+}
 
 export default function GoogleDriveSettings() {
   const { t } = useLanguage();
@@ -38,14 +43,14 @@ export default function GoogleDriveSettings() {
 
   async function save() {
     setMessage(null);
-    const bad = DRIVE_AREAS.find((a) => links[a]?.trim() && !driveFolderId(links[a]));
+    const bad = DRIVE_AREAS.find((a) => links[a]?.trim() && !sourceId(a, links[a]));
     if (bad) return setMessage({ ok: false, text: t('drive.badLink', { area: t(`drive.area.${bad}`) }) });
     setSaving(true);
     const rows = DRIVE_AREAS.map((area) => ({
       provider: 'google_drive',
       area,
       folder_url: links[area]?.trim() || null,
-      folder_id: links[area]?.trim() ? driveFolderId(links[area]) : null,
+      folder_id: links[area]?.trim() ? sourceId(area, links[area]) : null,
     }));
     const { error } = await supabase.from('integration_settings').upsert(rows, { onConflict: 'academy_id,provider,area' });
     setSaving(false);
@@ -110,17 +115,17 @@ export default function GoogleDriveSettings() {
             <div>
               <p className="text-sm text-[#284342]">{t(`drive.area.${area}`)}</p>
               <p className="text-xs text-[#6b6b6b]">
-                {area === 'student_work' ? t('drive.autoCopy') : t('drive.linkOnly')}
+                {area === 'student_work' ? t('drive.autoCopy') : area === 'academy_sales' ? t('sales.readOnly') : t('drive.linkOnly')}
               </p>
             </div>
             <input
               className={input}
-              placeholder="https://drive.google.com/drive/folders/..."
+              placeholder={area === 'academy_sales' ? 'https://docs.google.com/spreadsheets/d/...' : 'https://drive.google.com/drive/folders/...'}
               value={links[area] || ''}
               disabled={!tableReady}
               onChange={(e) => setLinks({ ...links, [area]: e.target.value })}
             />
-            {links[area] && driveFolderId(links[area]) ? (
+            {links[area] && sourceId(area, links[area]) ? (
               <a
                 href={links[area]}
                 target="_blank"
