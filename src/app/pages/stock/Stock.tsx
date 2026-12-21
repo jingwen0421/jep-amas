@@ -5,7 +5,6 @@ import {
   Search,
   Pencil,
   ArrowRight,
-  ClipboardList,
   AlertTriangle,
   Package,
   Trash2,
@@ -272,23 +271,16 @@ export default function Stock() {
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-3xl text-[#284342]">{t('stock.title')}</h1>
-          <p className="text-[#6b6b6b] mt-1">{t('stock.subtitle')}</p>
+          <p className="text-sm text-[#6b6b6b] mt-1">{loading || loadError ? '—' : activeCount} {t('stock.products')}</p>
         </div>
         <div className="flex gap-3 flex-wrap">
-          <button
-            onClick={() => openMovement('in')}
-            disabled={loading || !!loadError}
-            className="px-5 py-3 bg-[#284342] text-[#e9da95] rounded-lg hover:bg-[#1a2f2e] flex items-center gap-2 disabled:opacity-50"
-          >
-            <ClipboardList size={18} /> {t('stock.update')}
-          </button>
           {isAdmin && (
             <button
               onClick={() => {
                 setError(null);
                 setProductForm({ ...emptyProduct, usage_type: usage === 'all' ? 'unclassified' : usage });
               }}
-              className="px-5 py-3 rounded-lg border border-[rgba(40,67,66,0.2)] text-[#284342] hover:bg-[#f8f8f6] flex items-center gap-2"
+              className="px-4 py-2.5 rounded-lg bg-[#284342] text-[#e9da95] hover:bg-[#1a2f2e] flex items-center gap-2"
             >
               <Plus size={18} /> {t('stock.addProduct')}
             </button>
@@ -303,35 +295,37 @@ export default function Stock() {
           <button onClick={() => setView('inventory')} className={'flex items-center gap-2 pb-3 font-medium border-b-2 '+(view==='inventory'?'border-[#284342] text-[#284342]':'border-transparent text-[#6b6b6b]')}><Package size={18}/>{t('stock.view.inventory')}</button>
           <button onClick={() => openHistory()} className={'flex items-center gap-2 pb-3 font-medium border-b-2 '+(view==='history'?'border-[#284342] text-[#284342]':'border-transparent text-[#6b6b6b]')}><History size={18}/>{t('stock.view.history')}</button>
         </div>
-        <div className="flex gap-3 pb-3 text-sm items-center">
-          <span className="text-[#6b6b6b]">{loading || loadError ? '—' : activeCount} {t('stock.products')}</span>
-          <button disabled={loading || !balanceAvailable} onClick={()=>{setView('inventory');setUsage('all');setCategory('all');setSearch('');setCheckOnly(false);setLowOnly(true);}} className={lowCount?'text-red-700 font-medium hover:underline':'text-[#6b6b6b] hover:underline'}>{loading || !balanceAvailable ? '—' : lowCount} {t('stock.lowStock')}</button>
-          {checkCount > 0 && <button onClick={()=>{setView('inventory');setUsage('all');setCategory('all');setSearch('');setLowOnly(false);setCheckOnly(true);}} className="font-medium text-amber-800 hover:underline">{checkCount} {t('stock.needsCheck')}</button>}
-        </div>
       </div>
 
       {view === 'inventory' && <div className="space-y-3">
-        {usageAvailable ? <div className="flex gap-2 flex-wrap items-center">
-          {['all', ...USE_TYPES].map(use => <button key={use} onClick={()=>setUsage(use)} className={chip(usage===use)}>
-            {t('stock.usage.'+use)} <span className="opacity-75 ml-1">{products.filter(p=>p.active && (use==='all'||p.usage_type===use)).length}</span>
-          </button>)}
-        </div> : !loading && !loadError && <p className="text-sm text-[#6b6b6b]">{t('stock.usage.pending')}</p>}
-        <div className="flex flex-wrap items-center gap-3 bg-white rounded-xl p-3 border border-[#284342]/10">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="relative flex-1 min-w-[200px]">
             <Search size={16} className="absolute left-3 top-3 text-[#6b6b6b]" />
-            <input value={search} onChange={e=>setSearch(e.target.value)} placeholder={t('stock.search')} className="w-full pl-9 pr-3 py-2 rounded-lg border border-[#284342]/20" />
+            <input value={search} onChange={e=>setSearch(e.target.value)} placeholder={t('stock.search')} className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-[#284342]/20 bg-white" />
           </div>
-          <select aria-label={t('stock.col.category')} className="px-3 py-2 border border-[#284342]/20 rounded-lg bg-white text-sm" value={category} onChange={e=>setCategory(e.target.value)}>
-            <option value="all">{t('stock.category.allTypes')}</option>{CATEGORIES.map(c=><option key={c} value={c}>{categoryLabel(c)}</option>)}
+          {usageAvailable && <select aria-label={t('stock.usage')} className="px-3 py-2.5 border border-[#284342]/20 rounded-lg bg-white text-sm" value={usage} onChange={e=>setUsage(e.target.value)}>
+            {['all', ...USE_TYPES].map(use=><option key={use} value={use}>{t('stock.usage.'+use)}</option>)}
+          </select>}
+          <select aria-label={t('stock.filter')} disabled={loading || !balanceAvailable} className="px-3 py-2.5 border border-[#284342]/20 rounded-lg bg-white text-sm" value={checkOnly?'check':lowOnly?'low':'all'} onChange={e=>{setLowOnly(e.target.value==='low');setCheckOnly(e.target.value==='check');}}>
+            <option value="all">{t('stock.allStock')}</option>
+            <option value="low">{t('stock.lowStock')} ({lowCount})</option>
+            {checkCount > 0 && <option value="check">{t('stock.needsCheck')} ({checkCount})</option>}
           </select>
-          <button disabled={loading || !balanceAvailable} className={chip(lowOnly)} aria-pressed={lowOnly} onClick={()=>{setCheckOnly(false);setLowOnly(v=>!v);}}>{t('stock.lowOnly')}</button>
-          {checkCount > 0 && <button className={chip(checkOnly)} aria-pressed={checkOnly} onClick={()=>{setLowOnly(false);setCheckOnly(v=>!v);}}>{t('stock.needsCheck')}</button>}
-          {isAdmin && <label className="flex items-center gap-2 text-sm text-[#6b6b6b]"><input type="checkbox" checked={showInactive} onChange={e=>setShowInactive(e.target.checked)}/>{t('stock.showInactive')}</label>}
+          <details className="relative">
+            <summary className="cursor-pointer list-none rounded-lg bg-white px-3 py-2.5 text-sm border border-[#284342]/20 text-[#284342]">{t('stock.filters')}{category!=='all'||showInactive?' •':''}</summary>
+            <div className="absolute top-full right-0 z-20 p-3 mt-1 space-y-3 bg-white rounded-lg shadow-lg border border-[#284342]/15 min-w-[200px]">
+              <select aria-label={t('stock.col.category')} className="w-full px-3 py-2 border border-[#284342]/20 rounded-lg bg-white text-sm" value={category} onChange={e=>setCategory(e.target.value)}>
+                <option value="all">{t('stock.category.allTypes')}</option>{CATEGORIES.map(c=><option key={c} value={c}>{categoryLabel(c)}</option>)}
+              </select>
+              {isAdmin && <label className="flex items-center gap-2 text-sm text-[#6b6b6b]"><input type="checkbox" checked={showInactive} onChange={e=>setShowInactive(e.target.checked)}/>{t('stock.showInactive')}</label>}
+            </div>
+          </details>
         </div>
+        {checkCount > 0 && <p className="text-xs text-[#6b6b6b]">{t('stock.unverifiedHint')}</p>}
         <div className="bg-white rounded-xl border border-[#284342]/10 overflow-x-auto">
-          <table className="w-full min-w-[510px] table-auto">
+          <table className="w-full min-w-[430px] table-auto">
             <thead className="bg-[#f8f8f6] text-left text-sm text-[#284342]">
-              <tr><th className="px-4 py-3">{t('stock.col.product')}</th><th className="px-4 py-3 w-[37%]">{t('stock.col.onHand')}</th><th className="px-4 py-3 text-right">{t('stock.col.actions')}</th></tr>
+              <tr><th className="px-4 py-3">{t('stock.col.product')}</th><th className="px-4 py-3 w-[27%]">{t('stock.col.qty')}</th><th className="px-4 py-3 text-right">{t('stock.col.actions')}</th></tr>
             </thead>
             <tbody className="divide-y divide-[#284342]/10">
               {loading && <tr><td colSpan={3} className="p-8 text-center text-[#6b6b6b]">{t('stock.loading')}</td></tr>}
@@ -339,14 +333,13 @@ export default function Stock() {
               {!loading && groups.map(g=>[
                 ...(usageAvailable ? [<tr key={g.use} className="bg-[#284342]/5"><th colSpan={3} scope="rowgroup" className="px-4 py-2 text-left text-sm font-medium text-[#284342]">{t('stock.usage.'+g.use)} <span className="text-xs text-[#6b6b6b] ml-1">({g.items.length})</span></th></tr>] : []),
                 ...g.items.map(p=><tr key={p.id} className={'text-sm hover:bg-[#f8f8f6] '+(!p.active?'opacity-60':'')}>
-                  <td className="px-4 py-3"><button className="font-medium text-[#284342] hover:underline text-left" onClick={()=>openHistory(p.id)}>{p.name}</button><div className="text-xs text-[#6b6b6b] mt-0.5">{categoryLabel(p.category)}{!p.active?' · '+t('stock.hidden'):''}</div></td>
+                  <td className="px-4 py-3"><button className="font-medium text-[#284342] hover:underline text-left" onClick={()=>openHistory(p.id)}>{p.name}</button>{!p.active && <div className="text-xs text-[#6b6b6b] mt-0.5">{t('stock.hidden')}</div>}</td>
                   <td className="px-4 py-3">
-                    {needsCheck(p) ? <div className="font-medium text-amber-800">{t('stock.needsCheck')} <span className="font-normal text-xs text-[#6b6b6b]">· {t('stock.recordedBefore')}: 0</span></div> : <div className={'text-base font-semibold tabular-nums whitespace-nowrap '+(isLow(p)?'text-red-700':'text-[#284342]')}>{balanceAvailable ? (balances[p.id] ?? 0) : '—'} <span className="font-normal text-xs text-[#6b6b6b]">{hasImportedQuantity(p) ? '' : p.unit || ''}</span></div>}
-                    {hasImportedQuantity(p) && <div className="text-xs text-[#6b6b6b] mt-0.5">{t('stock.importedEntry',{value:p.unit || ''})}</div>}
+                    {needsCheck(p) ? <div className="text-base tabular-nums font-medium text-amber-800">{p.unit}<span className="ml-2 text-xs font-normal text-amber-800">{t('stock.unverified')}</span></div> : <div className={'text-base font-semibold tabular-nums whitespace-nowrap '+(isLow(p)?'text-red-700':'text-[#284342]')}>{balanceAvailable ? (balances[p.id] ?? 0) : '—'} <span className="font-normal text-xs text-[#6b6b6b]">{hasImportedQuantity(p) ? '' : p.unit || ''}</span></div>}
                     {balanceAvailable && isLow(p) && <div className="text-xs text-red-700 mt-0.5">{(balances[p.id] ?? 0) < 0 ? t('stock.status.negative') : (balances[p.id] ?? 0) === 0 ? t('stock.status.empty') : t('stock.lowStock')}</div>}
                   </td>
                   <td className="px-4 py-3"><div className="flex justify-end items-center gap-1">
-                    {p.active && <button disabled={!balanceAvailable || !!loadError} onClick={()=>openMovement(needsCheck(p) ? 'count' : 'out',p.id)} aria-label={t('stock.update')+' '+p.name} className="flex gap-1 items-center text-[#284342] border border-[#284342]/20 hover:bg-[#284342]/5 rounded-md px-3 py-1.5 disabled:opacity-50">{t(needsCheck(p) ? 'stock.count' : 'stock.updateShort')}<ArrowRight size={14}/></button>}
+                    {p.active && <button disabled={!balanceAvailable || !!loadError} onClick={()=>openMovement(needsCheck(p) ? 'count' : 'out',p.id)} aria-label={t('stock.update')+' '+p.name} className="flex gap-1 items-center text-[#284342] border border-[#284342]/20 hover:bg-[#284342]/5 rounded-md px-3 py-1.5 disabled:opacity-50">{t('stock.updateShort')}</button>}
                     {isAdmin && <button title={t('stock.editProduct')} aria-label={t('stock.editProduct')+' '+p.name} onClick={()=>{setError(null);setProductForm({id:p.id,name:p.name,category:p.category,usage_type:p.usage_type,unit:p.unit||'',low_stock_level:String(p.low_stock_level),active:p.active});}} className="p-2 rounded-md hover:bg-[#284342]/5 text-[#284342]"><Pencil size={15}/></button>}
                   </div></td>
                 </tr>)
@@ -394,8 +387,8 @@ export default function Stock() {
 
       {moveForm && (
         <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4" {...closeOnBackdrop(() => setMoveForm(null))}>
-          <div className="bg-white rounded-xl max-w-lg w-full p-6 max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between mb-6">
+          <div className="bg-white rounded-xl max-w-md w-full p-5 max-h-[92vh] overflow-y-auto">
+            <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl text-[#284342]">{t('stock.update')}</h2>
               <button onClick={() => setMoveForm(null)}><X size={20} className="text-[#284342]" /></button>
             </div>
@@ -407,14 +400,14 @@ export default function Stock() {
                   {products.filter(p=>p.active).map(p=><option key={p.id} value={p.id}>{p.name}{needsCheck(p)?' · '+t('stock.needsCheck'):''}</option>)}
                 </select>}
               </div>
-              {selectedProduct && hasImportedQuantity(selectedProduct) && <div className="bg-amber-50 rounded-lg px-3 py-2 text-sm text-amber-900">{t('stock.importedEntry',{value:selectedProduct.unit || ''})}. {t('stock.verifyPhysical')}</div>}
+              {selectedProduct && hasImportedQuantity(selectedProduct) && <div className="text-sm text-amber-900">{t('stock.importedEntry',{value:selectedProduct.unit || ''})}</div>}
               <div className="grid grid-cols-3 gap-2" aria-label={t('stock.changeType')}>
                 {(['in','out','count'] as const).map(mode=><button key={mode} disabled={saving} aria-pressed={moveForm.direction===mode} className={'rounded-lg border p-3 text-sm font-medium '+(moveForm.direction===mode?'bg-[#284342] text-[#e9da95] border-[#284342]':'border-[#284342]/20 text-[#284342]')} onClick={()=>{setError(null);setMoveForm({...moveForm,direction:mode,quantity:''});}}>{t(mode==='in'?'stock.received':mode==='out'?'stock.used':'stock.count')}</button>)}
               </div>
               <div>
                 <label className="block text-sm font-medium text-[#284342] mb-2" htmlFor="stock-quantity">{t(moveForm.direction==='count'?'stock.physicalQuantity':moveForm.direction==='in'?'stock.receivedQuantity':'stock.usedQuantity')}</label>
                 <input id="stock-quantity" type="number" inputMode="numeric" min={moveForm.direction==='count'?0:1} step="1" placeholder="0" className={input+' text-xl tabular-nums'} value={moveForm.quantity} onChange={e=>setMoveForm({...moveForm,quantity:e.target.value})}/>
-                {moveForm.direction!=='count' && <div className="flex gap-2 mt-2">{[1,5,10].map(n=><button key={n} className={chip(moveForm.quantity===String(n))} onClick={()=>setMoveForm({...moveForm,quantity:String(n)})}>{n}</button>)}</div>}
+
               </div>
               <div className="flex items-center justify-between bg-[#f8f8f6] rounded-xl p-4 gap-3">
                 <div><div className="text-xs text-[#6b6b6b]">{t('stock.recordedBefore')}</div><div className="text-xl font-semibold tabular-nums text-[#284342]">{currentBalance ?? '—'}</div></div>
