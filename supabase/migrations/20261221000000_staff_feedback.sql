@@ -41,14 +41,14 @@ create trigger trg_student_daily_logs_updated_at before update on public.student
 
 alter table public.student_daily_logs enable row level security;
 drop policy if exists student_daily_logs_read on public.student_daily_logs;
-create policy student_daily_logs_read on public.student_daily_logs for select using (
-  public.in_my_academy(academy_id) and public.is_academy_leadership()
+create policy student_daily_logs_read on public.student_daily_logs for select to authenticated using (
+  exists (select 1 from public.users u where u.auth_user_id = (select auth.uid()) and u.status = 'active') and public.in_my_academy(academy_id) and public.is_academy_leadership()
 );
 drop policy if exists student_daily_logs_write on public.student_daily_logs;
-create policy student_daily_logs_write on public.student_daily_logs for all using (
-  public.in_my_academy(academy_id) and public.is_academy_admin()
+create policy student_daily_logs_write on public.student_daily_logs for all to authenticated using (
+  exists (select 1 from public.users u where u.auth_user_id = (select auth.uid()) and u.status = 'active') and public.in_my_academy(academy_id) and public.is_academy_admin()
 ) with check (
-  public.in_my_academy(academy_id) and public.is_academy_admin()
+  exists (select 1 from public.users u where u.auth_user_id = (select auth.uid()) and u.status = 'active') and public.in_my_academy(academy_id) and public.is_academy_admin()
   and exists (select 1 from public.students s where s.id = student_daily_logs.student_id
     and s.academy_id = student_daily_logs.academy_id)
 );

@@ -25,6 +25,7 @@ end $$;
 drop trigger if exists trg_guard_user_privilege_fields on public.users;
 create trigger trg_guard_user_privilege_fields before insert or update on public.users
 for each row execute function public.guard_user_privilege_fields();
+revoke execute on function public.guard_user_privilege_fields() from public, anon, authenticated;
 
 -- Correct permissive INSERT checks on the affected daily-management tables.
 drop policy if exists stock_products_manage on public.stock_products;

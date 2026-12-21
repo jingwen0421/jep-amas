@@ -46,7 +46,14 @@ const DRIVE_FOLDER_MIME = 'application/vnd.google-apps.folder';
 
 async function getGoogleAccessToken(serviceAccountKeyJson: string, scope = 'https://www.googleapis.com/auth/drive'): Promise<string> {
   const key = JSON.parse(serviceAccountKeyJson);
-  const privateKey = await importPKCS8(key.private_key, 'RS256');
+  // Secrets copied through dashboards may have double-escaped line breaks.
+  // Normalize PEM formatting without logging or returning key material.
+  if (typeof key.private_key !== 'string') throw new Error('Google service account private_key is missing.');
+  const pem = key.private_key.replace(/\\r\\n/g, '\n').replace(/\\n/g, '\n').replace(/\r\n/g, '\n').trim();
+  if (!pem.startsWith('-----BEGIN PRIVATE KEY-----') || !pem.endsWith('-----END PRIVATE KEY-----')) {
+    throw new Error('Google service account private_key must be a complete PKCS#8 PEM from the original Google JSON key.');
+  }
+  const privateKey = await importPKCS8(pem, 'RS256');
 
   const now = Math.floor(Date.now() / 1000);
   const jwt = await new SignJWT({

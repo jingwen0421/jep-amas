@@ -6,6 +6,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { getCurrentUser } from '../../utils/session';
 import { canAccessPath } from '../../utils/permissions';
 import { fetchStaffOptions, localDate, localTime } from '../../utils/staff';
+import { isImportedStockAmount } from '../../utils/stock';
 
 // The day on one screen: today's classes (with a link straight into
 // attendance), makeup jobs, which rooms are busy right now, enquiries to
@@ -95,7 +96,7 @@ export default function TodayBoard({
         (m.data || []).forEach((mv: any) => {
           bal[mv.product_id] = Number(mv.balance);
         });
-        const needsCount = (x: any) => /^\s*\d/.test(x.unit || '') && (bal[x.id] ?? 0) === 0;
+        const needsCount = (x: any) => isImportedStockAmount(x.unit) && (bal[x.id] ?? 0) === 0;
         setStockCheckCount((p.data || []).filter(needsCount).length);
         setLowStock(
           (p.data || [])

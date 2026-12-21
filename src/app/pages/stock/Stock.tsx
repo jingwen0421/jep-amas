@@ -18,6 +18,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useConfirm } from '../../context/ConfirmDialogContext';
 import { localDate } from '../../utils/staff';
 import { closeOnBackdrop } from '../../utils/closeOnBackdrop';
+import { isImportedStockAmount } from '../../utils/stock';
 
 // Stock: products and an in/out ledger. Balance = all "in" minus all "out".
 
@@ -49,7 +50,7 @@ interface Movement {
 const emptyProduct = { id: '', name: '', category: 'cosmetics', usage_type: 'unclassified', unit: '', low_stock_level: '5', active: true };
 // The old import placed strings such as "8个" in the unit field. Retain
 // them as reference data; never silently treat them as a verified quantity.
-const hasImportedQuantity = (p: Product) => /^\s*\d+(?:\.\d+)?\s*\S*/.test(p.unit || '');
+const hasImportedQuantity = (p: Product) => isImportedStockAmount(p.unit);
 const emptyMove = {
   product_id: '',
   direction: 'out' as 'in' | 'out' | 'count',
@@ -191,7 +192,7 @@ export default function Stock() {
     setError(null);
     if (!productForm.name.trim()) return setError(t('stock.error.name'));
     const oldUnit = products.find(p=>p.id===productForm.id)?.unit || '';
-    if (/^\s*\d/.test(productForm.unit) && productForm.unit.trim() !== oldUnit.trim()) return setError(t('stock.error.unit'));
+    if (isImportedStockAmount(productForm.unit) && productForm.unit.trim() !== oldUnit.trim()) return setError(t('stock.error.unit'));
     const payload = {
       name: productForm.name.trim(),
       category: productForm.category,
