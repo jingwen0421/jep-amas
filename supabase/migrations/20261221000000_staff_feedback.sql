@@ -4,6 +4,13 @@ alter table public.stock_products
   add column if not exists usage_type text not null default 'unclassified'
   check (usage_type in ('teaching','sample','retail','unclassified'));
 
+-- Only use explicit labels already present in product names; do not infer
+-- that all other products are retail, and never change quantities.
+update public.stock_products set usage_type = 'teaching'
+where usage_type = 'unclassified' and name ~* '教学用品|teaching supplies';
+update public.stock_products set usage_type = 'sample'
+where usage_type = 'unclassified' and name ~* '(^|[^a-z])sample([^a-z]|$)|试用装|試用裝';
+
 create table if not exists public.student_daily_logs (
   id uuid primary key default gen_random_uuid(),
   academy_id uuid not null references public.academies(id),

@@ -40,7 +40,8 @@ export default function TodayBoard({
   const [rooms, setRooms] = useState<{ id: string; name: string }[]>([]);
   const [unconfirmed, setUnconfirmed] = useState<Set<string>>(new Set());
   const [followUps, setFollowUps] = useState<{ id: string; name: string; source: string; status: string }[]>([]);
-  const [lowStock, setLowStock] = useState<{ name: string; balance: number }[] | null>(null);
+  const [lowStock, setLowStock] = useState<{ id: string; name: string; balance: number }[] | null>(null);
+  const [stockCheckCount, setStockCheckCount] = useState(0);
   const [now, setNow] = useState(() => new Date());
   const [staffNames, setStaffNames] = useState<Record<string, string>>({});
 
@@ -86,7 +87,7 @@ export default function TodayBoard({
 
     if (can('/app/stock')) {
       const [p, m] = await Promise.all([
-        supabase.from('stock_products').select('id, name, low_stock_level').eq('active', true),
+        supabase.from('stock_products').select('id, name, low_stock_level, unit').eq('active', true),
         supabase.from('stock_balances').select('product_id, balance'),
       ]);
       if (!p.error && !m.error) {
@@ -94,10 +95,12 @@ export default function TodayBoard({
         (m.data || []).forEach((mv: any) => {
           bal[mv.product_id] = Number(mv.balance);
         });
+        const needsCount = (x: any) => /^\s*\d/.test(x.unit || '') && (bal[x.id] ?? 0) === 0;
+        setStockCheckCount((p.data || []).filter(needsCount).length);
         setLowStock(
           (p.data || [])
-            .filter((x: any) => (bal[x.id] || 0) <= x.low_stock_level)
-            .map((x: any) => ({ name: x.name, balance: bal[x.id] || 0 }))
+            .filter((x: any) => !needsCount(x) && ((bal[x.id] ?? 0) <= x.low_stock_level || (bal[x.id] ?? 0) <= 0))
+            .map((x: any) => ({ id: x.id, name: x.name, balance: bal[x.id] ?? 0 }))
         );
       }
     }
@@ -231,10 +234,11 @@ export default function TodayBoard({
         {lowStock && (
           <div className={card}>
             {head(<Package size={18} />, t('today.lowStock', { count: lowStock.length }), '/app/stock')}
-            {lowStock.length === 0 && empty(t('today.stockOk'))}
+            {stockCheckCount > 0 && <p className="text-sm text-amber-800 mb-2">{stockCheckCount} {t('stock.needsCheck')}</p>}
+            {lowStock.length === 0 && stockCheckCount === 0 && empty(t('today.stockOk'))}
             <div className="space-y-2">
               {lowStock.slice(0, 6).map((s) => (
-                <div key={s.name} className="flex items-center justify-between gap-2 p-2 rounded-lg bg-[#f8f8f6]">
+                <div key={s.id} className="flex items-center justify-between gap-2 p-2 rounded-lg bg-[#f8f8f6]">
                   <p className="text-sm text-[#284342] truncate">{s.name}</p>
                   <span className="shrink-0 text-[11px] px-2 py-1 rounded-full bg-red-50 text-red-700">
                     {t('stock.balanceShort', { count: s.balance })}

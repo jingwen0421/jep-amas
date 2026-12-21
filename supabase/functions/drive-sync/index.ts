@@ -263,7 +263,15 @@ async function readSales(userClient: any, serviceClient: any, googleKey?: string
     if (!meta.ok) return json({error:'Could not open the sales spreadsheet. Check Sheets API, sharing and configuration.'}, 502);
     const d = await meta.json();
     const tabs: string[] = (d.sheets || []).filter((s:any)=>!s.properties?.hidden).map((s:any)=>s.properties.title);
-    const tab = requestedTab && tabs.includes(requestedTab) ? requestedTab : tabs[0];
+    // Tabs are monthly, but their physical order is not always chronological.
+    const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+    const key = (name: string) => {
+      const match = name.trim().toUpperCase().match(/^([A-Z]{3})[A-Z]*\s*(20\d{2})$/);
+      const month = match ? months.indexOf(match[1]) : -1;
+      return match && month >= 0 ? Number(match[2])*12+month : -1;
+    };
+    const latest = [...tabs].sort((a,b)=>key(b)-key(a))[0];
+    const tab = requestedTab && tabs.includes(requestedTab) ? requestedTab : latest;
     if (!tab) return json({error:'No visible tab in the configured sales spreadsheet.'}, 400);
     // Bound each read to a manageable preview, with explicit truncation.
     const range = "'" + tab.replace(/'/g, "''") + "'!A1:AZ1001";

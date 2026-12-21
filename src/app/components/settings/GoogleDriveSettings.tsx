@@ -46,7 +46,7 @@ export default function GoogleDriveSettings() {
     const bad = DRIVE_AREAS.find((a) => links[a]?.trim() && !sourceId(a, links[a]));
     if (bad) return setMessage({ ok: false, text: t('drive.badLink', { area: t(`drive.area.${bad}`) }) });
     setSaving(true);
-    const rows = DRIVE_AREAS.map((area) => ({
+    const rows = DRIVE_AREAS.filter(area => area !== 'academy_sales' || links[area] !== undefined).map((area) => ({
       provider: 'google_drive',
       area,
       folder_url: links[area]?.trim() || null,

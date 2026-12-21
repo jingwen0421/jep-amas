@@ -36,7 +36,10 @@ export default function StudentDailyLogs() {
       if (cancelled) return;
       setLoading(false);
       const failure = s.error || l.error || m.error;
-      if (failure) { setError(failure.message); setStudents([]); return; }
+      if (failure) {
+        const pending = /student_daily_logs|student_makeup_totals/i.test(failure.message) && /schema cache|does not exist|not find/i.test(failure.message);
+        setError(pending ? t('dailyLog.setup') : failure.message); setStudents([]); return;
+      }
       const records: Record<string, Log> = {};
       (l.data || []).forEach(r => {
         records[r.student_id] = {...r, arrival: r.arrival?.slice(0,5) || '', lunch_start: r.lunch_start?.slice(0,5) || '', lunch_end: r.lunch_end?.slice(0,5) || '', departure: r.departure?.slice(0,5) || '', makeup_count: Number(r.makeup_count), notes: r.notes || ''};
@@ -89,7 +92,7 @@ export default function StudentDailyLogs() {
           <th className="p-3">{t('dailyLog.count')}</th><th className="p-3">{t('dailyLog.total')}</th><th className="p-3">{t('dailyLog.notes')}</th>{canEdit && <th className="p-3">{t('dailyLog.save')}</th>}
         </tr></thead>
         <tbody className="divide-y divide-[#284342]/10">
-          {loading ? <tr><td colSpan={9} className="p-8 text-center">{t('dailyLog.loading')}</td></tr> : !students.filter(s=>s.full_name.toLowerCase().includes(search.toLowerCase())).length ? <tr><td colSpan={9} className="p-8 text-center">{t('dailyLog.empty')}</td></tr> : students.filter(s=>s.full_name.toLowerCase().includes(search.toLowerCase())).map(s=>{
+          {loading ? <tr><td colSpan={9} className="p-8 text-center">{t('dailyLog.loading')}</td></tr> : error && !students.length ? null : !students.filter(s=>s.full_name.toLowerCase().includes(search.toLowerCase())).length ? <tr><td colSpan={9} className="p-8 text-center">{t('dailyLog.empty')}</td></tr> : students.filter(s=>s.full_name.toLowerCase().includes(search.toLowerCase())).map(s=>{
             const r=rows[s.id] || blank(s.id);
             const disabled=!canEdit || !!saving;
             return <tr key={s.id}><td className="p-3 font-medium text-[#284342]">{s.full_name}</td>
