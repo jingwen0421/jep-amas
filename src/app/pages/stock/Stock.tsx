@@ -9,6 +9,9 @@ import {
   AlertTriangle,
   Package,
   Trash2,
+  History,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { getCurrentUser } from '../../utils/session';
@@ -65,7 +68,14 @@ export default function Stock() {
   const [movements, setMovements] = useState<Movement[]>([]);
   const [balances, setBalances] = useState<Record<string, number>>({});
   const [loadError, setLoadError] = useState('');
-  const [monthOut, setMonthOut] = useState(0);
+  const [view, setView] = useState<'inventory' | 'history'>('inventory');
+  const [historyDirection, setHistoryDirection] = useState<'all' | 'in' | 'out'>('all');
+  const [historyPage, setHistoryPage] = useState(0);
+  const [historyCount, setHistoryCount] = useState(0);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState('');
+  const [historyVersion, setHistoryVersion] = useState(0);
+  const pageSize = 25;
   const [usage, setUsage] = useState('all');
   const [loading, setLoading] = useState(true);
   const [category, setCategory] = useState<string>('all');
@@ -85,24 +95,47 @@ export default function Stock() {
 
   async function load() {
     setLoading(true);
-    const [p, m, b, monthly] = await Promise.all([
+    const [p, b] = await Promise.all([
       supabase.from('stock_products').select('id, name, category, usage_type, unit, low_stock_level, active').order('name'),
-      supabase
-        .from('stock_movements')
-        .select('id, product_id, direction, quantity, moved_on, reference, customer_name, notes, created_at')
-        .order('moved_on', { ascending: false })
-        .order('created_at', { ascending: false })
-        .limit(1000),
       supabase.from('stock_balances').select('product_id, balance'),
-      supabase.from('stock_monthly_out').select('total').eq('month', localDate().slice(0,7)+'-01'),
     ]);
     setLoading(false);
-    const failure = p.error || m.error || b.error || monthly.error;
-    setMonthOut((monthly.data || []).reduce((sum,row)=>sum+Number(row.total),0));
+    const failure = p.error || b.error;
     setLoadError(failure?.message || '');
     setProducts((p.data || []) as Product[]);
-    setMovements((m.data || []) as Movement[]);
     setBalances(Object.fromEntries((b.data || []).map(row => [row.product_id, Number(row.balance)])));
+    setHistoryVersion(v => v + 1);
+  }
+
+  useEffect(() => {
+    if (view !== 'history') return;
+    let alive = true;
+    setHistoryLoading(true);
+    setHistoryError('');
+    let query = supabase.from('stock_movements')
+      .select('id, product_id, direction, quantity, moved_on, reference, customer_name, notes, created_at', { count: 'exact' })
+      .order('moved_on', { ascending: false }).order('created_at', { ascending: false }).order('id', { ascending: false });
+    if (ledgerProduct) query = query.eq('product_id', ledgerProduct);
+    if (historyDirection !== 'all') query = query.eq('direction', historyDirection);
+    query.range(historyPage * pageSize, (historyPage + 1) * pageSize - 1).then(({data, error, count}) => {
+      if (!alive) return;
+      setHistoryLoading(false);
+      if (error) { setHistoryError(error.message); setMovements([]); setHistoryCount(0); return; }
+      const n = count || 0;
+      setHistoryCount(n);
+      setMovements((data || []) as Movement[]);
+      if (historyPage > 0 && historyPage * pageSize >= n) setHistoryPage(Math.max(0, Math.ceil(n/pageSize)-1));
+    });
+    return () => { alive = false; };
+  }, [view, ledgerProduct, historyDirection, historyPage, historyVersion]);
+
+  function openMovement(direction: 'in' | 'out', productId = '') {
+    setError(null);
+    setMoveForm({...emptyMove, moved_on: localDate(), product_id: productId, direction});
+  }
+
+  function openHistory(productId = '') {
+    setLedgerProduct(productId); setHistoryDirection('all'); setHistoryPage(0); setView('history');
   }
 
   const isLow = (p: Product) => (balances[p.id] || 0) <= p.low_stock_level;
@@ -120,7 +153,9 @@ export default function Stock() {
   });
 
   const lowCount = products.filter((p) => p.active && isLow(p)).length;
-  const ledger = movements.filter((m) => !ledgerProduct || m.product_id === ledgerProduct).slice(0, 100);
+  const ledger = movements;
+  const groups = USE_TYPES.map(use => ({use, items: visibleProducts.filter(p => p.usage_type === use)})).filter(g => g.items.length);
+  const activeCount = products.filter(p => p.active).length;
 
   function categoryLabel(c: string) {
     return t(`stock.category.${c}`);
@@ -202,7 +237,7 @@ export default function Stock() {
           <button
             onClick={() => {
               setError(null);
-              setMoveForm({ ...emptyMove, direction: 'in' });
+              openMovement('in');
             }}
             className="px-5 py-3 rounded-lg border border-[rgba(40,67,66,0.2)] text-[#284342] hover:bg-[#f8f8f6] flex items-center gap-2"
           >
@@ -211,7 +246,7 @@ export default function Stock() {
           <button
             onClick={() => {
               setError(null);
-              setMoveForm({ ...emptyMove, direction: 'out' });
+              openMovement('out');
             }}
             className="px-5 py-3 bg-[#284342] text-[#e9da95] rounded-lg hover:bg-[#1a2f2e] flex items-center gap-2"
           >
@@ -221,7 +256,7 @@ export default function Stock() {
             <button
               onClick={() => {
                 setError(null);
-                setProductForm({ ...emptyProduct });
+                setProductForm({ ...emptyProduct, usage_type: usage === 'all' ? 'unclassified' : usage });
               }}
               className="px-5 py-3 rounded-lg border border-[rgba(40,67,66,0.2)] text-[#284342] hover:bg-[#f8f8f6] flex items-center gap-2"
             >
@@ -232,172 +267,96 @@ export default function Stock() {
       </div>
 
       {loadError && <p role="alert" className="p-3 bg-red-50 text-red-800 rounded-lg">{loadError}</p>}
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-        <div className="bg-white rounded-xl p-4 border border-[rgba(40,67,66,0.1)]">
-          <p className="text-3xl text-[#284342]">{products.filter((p) => p.active).length}</p>
-          <p className="text-sm text-[#6b6b6b]">{t('stock.products')}</p>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#284342]/15">
+        <div className="flex gap-5">
+          <button onClick={() => setView('inventory')} className={'flex items-center gap-2 pb-3 font-medium border-b-2 '+(view==='inventory'?'border-[#284342] text-[#284342]':'border-transparent text-[#6b6b6b]')}><Package size={18}/>{t('stock.view.inventory')}</button>
+          <button onClick={() => openHistory()} className={'flex items-center gap-2 pb-3 font-medium border-b-2 '+(view==='history'?'border-[#284342] text-[#284342]':'border-transparent text-[#6b6b6b]')}><History size={18}/>{t('stock.view.history')}</button>
         </div>
-        <button onClick={() => setLowOnly(!lowOnly)} className="text-left bg-white rounded-xl p-4 border border-[rgba(40,67,66,0.1)] hover:bg-[#f8f8f6]">
-          <p className={`text-3xl ${lowCount ? 'text-red-700' : 'text-green-700'}`}>{lowCount}</p>
-          <p className="text-sm text-[#6b6b6b]">{t('stock.lowStock')}</p>
-        </button>
-        <div className="bg-white rounded-xl p-4 border border-[rgba(40,67,66,0.1)]">
-          <p className="text-3xl text-[#284342]">
-            {monthOut}
-          </p>
-          <p className="text-sm text-[#6b6b6b]">{t('stock.outThisMonth')}</p>
+        <div className="flex gap-3 pb-3 text-sm items-center">
+          <span className="text-[#6b6b6b]">{activeCount} {t('stock.products')}</span>
+          <button onClick={()=>{setView('inventory');setUsage('all');setCategory('all');setSearch('');setLowOnly(true);}} className={lowCount?'text-red-700 font-medium hover:underline':'text-[#6b6b6b] hover:underline'}>{lowCount} {t('stock.lowStock')}</button>
         </div>
       </div>
 
-      <div className="bg-white rounded-xl p-4 border border-[rgba(40,67,66,0.1)] flex flex-wrap gap-3 items-center">
-        <button className={chip(category === 'all')} onClick={() => setCategory('all')}>{t('stock.category.all')}</button>
-        <select aria-label={t('stock.usage')} value={usage} onChange={e => setUsage(e.target.value)} className="px-3 py-2 border rounded-lg bg-white text-sm">
-          <option value="all">{t('stock.usage.all')}</option>
-          {USE_TYPES.map(u => <option key={u} value={u}>{t(`stock.usage.${u}`)}</option>)}
-        </select>
-        {CATEGORIES.map((c) => (
-          <button key={c} className={chip(category === c)} onClick={() => setCategory(c)}>{categoryLabel(c)}</button>
-        ))}
-        <button className={chip(lowOnly)} onClick={() => setLowOnly(!lowOnly)}>{t('stock.lowOnly')}</button>
-        {isAdmin && (
-          <label className="flex items-center gap-2 text-sm text-[#6b6b6b]">
-            <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
-            {t('stock.showInactive')}
-          </label>
-        )}
-        <div className="flex-1 min-w-[200px] relative">
-          <Search size={16} className="absolute left-3 top-3 text-[#6b6b6b]" />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('stock.search')} className="w-full pl-9 pr-3 py-2 rounded-lg border border-[rgba(40,67,66,0.2)]" />
+      {view === 'inventory' && <div className="space-y-3">
+        <div className="flex gap-2 flex-wrap items-center">
+          {['all', ...USE_TYPES].map(use => <button key={use} onClick={()=>setUsage(use)} className={chip(usage===use)}>
+            {t('stock.usage.'+use)} <span className="opacity-75 ml-1">{products.filter(p=>p.active && (use==='all'||p.usage_type===use)).length}</span>
+          </button>)}
         </div>
-      </div>
-
-      <div className="bg-white rounded-xl border border-[rgba(40,67,66,0.1)] overflow-x-auto">
-        <table className="w-full min-w-[720px]">
-          <thead className="bg-[#f8f8f6] border-b border-[rgba(40,67,66,0.1)]">
-            <tr className="text-left text-sm text-[#284342]">
-              <th className="px-4 py-3">{t('stock.col.product')}</th>
-              <th className="px-4 py-3">{t('stock.col.category')}</th>
-              <th className="px-4 py-3 text-right">{t('stock.col.balance')}</th>
-              <th className="px-4 py-3">{t('stock.col.status')}</th>
-              <th className="px-4 py-3 text-right">{t('stock.col.actions')}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[rgba(40,67,66,0.1)]">
-            {loading && (
-              <tr><td colSpan={5} className="px-4 py-8 text-center text-[#6b6b6b]">{t('stock.loading')}</td></tr>
-            )}
-            {!loading && visibleProducts.length === 0 && (
-              <tr><td colSpan={5} className="px-4 py-8 text-center text-[#6b6b6b]">{t('stock.none')}</td></tr>
-            )}
-            {!loading &&
-              visibleProducts.map((p) => {
-                const bal = balances[p.id] || 0;
-                return (
-                  <tr key={p.id} className={`text-sm hover:bg-[#f8f8f6] ${p.active ? '' : 'opacity-60'}`}>
-                    <td className="px-4 py-3 text-[#284342]">
-                      <button className="flex items-center gap-2 hover:underline" onClick={() => setLedgerProduct(p.id)}>
-                        <Package size={16} /> {p.name}
-                      </button>
-                    </td>
-                    <td className="px-4 py-3 text-[#6b6b6b]">{categoryLabel(p.category)}<div className="text-xs">{t(`stock.usage.${p.usage_type}`)}</div></td>
-                    <td className="px-4 py-3 text-right text-[#284342]">
-                      {bal} {p.unit || ''}
-                    </td>
-                    <td className="px-4 py-3">
-                      {isLow(p) ? (
-                        <span className="text-xs px-2 py-1 rounded-full bg-red-50 text-red-700 border border-red-200">
-                          {t('stock.status.low', { level: p.low_stock_level })}
-                        </span>
-                      ) : (
-                        <span className="text-xs px-2 py-1 rounded-full bg-green-50 text-green-700">{t('stock.status.ok')}</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex justify-end gap-1">
-                        <button title={t('stock.stockIn')} onClick={() => setMoveForm({ ...emptyMove, product_id: p.id, direction: 'in' })} className="p-2 rounded-lg hover:bg-[#f8f8f6] text-[#284342]">
-                          <ArrowDownToLine size={16} />
-                        </button>
-                        <button title={t('stock.stockOut')} onClick={() => setMoveForm({ ...emptyMove, product_id: p.id, direction: 'out' })} className="p-2 rounded-lg hover:bg-[#f8f8f6] text-[#284342]">
-                          <ArrowUpFromLine size={16} />
-                        </button>
-                        {isAdmin && (
-                          <button
-                            title={t('stock.editProduct')}
-                            onClick={() =>
-                              setProductForm({
-                                id: p.id,
-                                name: p.name,
-                                category: p.category,
-                                usage_type: p.usage_type,
-                                unit: p.unit || '',
-                                low_stock_level: String(p.low_stock_level),
-                                active: p.active,
-                              })
-                            }
-                            className="p-2 rounded-lg hover:bg-[#f8f8f6] text-[#284342]"
-                          >
-                            <Pencil size={16} />
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="bg-white rounded-xl border border-[rgba(40,67,66,0.1)] overflow-x-auto">
-        <div className="p-4 bg-[#f8f8f6] border-b border-[rgba(40,67,66,0.1)] flex flex-wrap items-center gap-3 justify-between">
-          <h2 className="text-lg text-[#284342]">{t('stock.ledger')}</h2>
-          <select value={ledgerProduct} onChange={(e) => setLedgerProduct(e.target.value)} className="px-3 py-2 rounded-lg border border-[rgba(40,67,66,0.2)] bg-white text-sm">
-            <option value="">{t('stock.allProducts')}</option>
-            {products.map((p) => (
-              <option key={p.id} value={p.id}>{p.name}</option>
-            ))}
+        <div className="flex flex-wrap items-center gap-3 bg-white rounded-xl p-3 border border-[#284342]/10">
+          <div className="relative flex-1 min-w-[200px]">
+            <Search size={16} className="absolute left-3 top-3 text-[#6b6b6b]" />
+            <input value={search} onChange={e=>setSearch(e.target.value)} placeholder={t('stock.search')} className="w-full pl-9 pr-3 py-2 rounded-lg border border-[#284342]/20" />
+          </div>
+          <select aria-label={t('stock.col.category')} className="px-3 py-2 border border-[#284342]/20 rounded-lg bg-white text-sm" value={category} onChange={e=>setCategory(e.target.value)}>
+            <option value="all">{t('stock.category.allTypes')}</option>{CATEGORIES.map(c=><option key={c} value={c}>{categoryLabel(c)}</option>)}
           </select>
+          <button className={chip(lowOnly)} aria-pressed={lowOnly} onClick={()=>setLowOnly(v=>!v)}>{t('stock.lowOnly')}</button>
+          {isAdmin && <label className="flex items-center gap-2 text-sm text-[#6b6b6b]"><input type="checkbox" checked={showInactive} onChange={e=>setShowInactive(e.target.checked)}/>{t('stock.showInactive')}</label>}
         </div>
-        <table className="w-full min-w-[720px]">
-          <thead className="border-b border-[rgba(40,67,66,0.1)]">
-            <tr className="text-left text-sm text-[#284342]">
-              <th className="px-4 py-3">{t('stock.col.date')}</th>
-              <th className="px-4 py-3">{t('stock.col.product')}</th>
-              <th className="px-4 py-3">{t('stock.col.inOut')}</th>
-              <th className="px-4 py-3 text-right">{t('stock.col.qty')}</th>
-              <th className="px-4 py-3">{t('stock.col.reference')}</th>
-              <th className="px-4 py-3">{t('stock.col.customer')}</th>
-              {isAdmin && <th className="px-4 py-3" />}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[rgba(40,67,66,0.1)]">
-            {ledger.length === 0 && (
-              <tr><td colSpan={7} className="px-4 py-6 text-center text-[#6b6b6b]">{t('stock.noLines')}</td></tr>
-            )}
-            {ledger.map((m) => (
-              <tr key={m.id} className="text-sm">
+        <div className="bg-white rounded-xl border border-[#284342]/10 overflow-x-auto">
+          <table className="w-full min-w-[570px]">
+            <thead className="bg-[#f8f8f6] text-left text-sm text-[#284342]">
+              <tr><th className="px-4 py-3">{t('stock.col.product')}</th><th className="px-4 py-3 text-right">{t('stock.col.balance')}</th><th className="px-4 py-3">{t('stock.col.status')}</th><th className="px-4 py-3 text-right">{t('stock.col.actions')}</th></tr>
+            </thead>
+            <tbody className="divide-y divide-[#284342]/10">
+              {loading && <tr><td colSpan={4} className="p-8 text-center text-[#6b6b6b]">{t('stock.loading')}</td></tr>}
+              {!loading && !groups.length && <tr><td colSpan={4} className="p-8 text-center text-[#6b6b6b]">{t('stock.noMatch')}</td></tr>}
+              {!loading && groups.map(g=>[
+                <tr key={g.use} className="bg-[#284342]/5"><th colSpan={4} scope="rowgroup" className="px-4 py-2 text-left text-sm font-medium text-[#284342]">{t('stock.usage.'+g.use)} <span className="text-xs text-[#6b6b6b] ml-1">({g.items.length})</span></th></tr>,
+                ...g.items.map(p=><tr key={p.id} className={'text-sm hover:bg-[#f8f8f6] '+(!p.active?'opacity-60':'')}>
+                  <td className="px-4 py-3"><button className="font-medium text-[#284342] hover:underline text-left" onClick={()=>openHistory(p.id)}>{p.name}</button><div className="text-xs text-[#6b6b6b] mt-0.5">{categoryLabel(p.category)}{!p.active?' · '+t('stock.hidden'):''}</div></td>
+                  <td className={'px-4 py-3 text-right whitespace-nowrap font-semibold '+(isLow(p)?'text-red-700':'text-[#284342]')}>{balances[p.id]||0} <span className="font-normal text-xs text-[#6b6b6b]">{p.unit||''}</span></td>
+                  <td className="px-4 py-3">{isLow(p)?<span className="text-xs text-red-700 bg-red-50 px-2 py-1 rounded-md whitespace-nowrap">{t('stock.status.low',{level:p.low_stock_level})}</span>:<span className="text-xs text-[#567461]">{t('stock.status.ok')}</span>}</td>
+                  <td className="px-4 py-3"><div className="flex justify-end items-center gap-1">
+                    {p.active && <><button onClick={()=>openMovement('in',p.id)} aria-label={t('stock.stockIn')+' '+p.name} className="flex gap-1 items-center text-[#284342] hover:bg-[#284342]/5 rounded-md px-2 py-1.5"><ArrowDownToLine size={14}/>{t('stock.in')}</button>
+                    <button onClick={()=>openMovement('out',p.id)} aria-label={t('stock.stockOut')+' '+p.name} className="flex gap-1 items-center text-[#284342] hover:bg-[#284342]/5 rounded-md px-2 py-1.5"><ArrowUpFromLine size={14}/>{t('stock.out')}</button></>}
+                    {isAdmin && <button title={t('stock.editProduct')} aria-label={t('stock.editProduct')+' '+p.name} onClick={()=>{setError(null);setProductForm({id:p.id,name:p.name,category:p.category,usage_type:p.usage_type,unit:p.unit||'',low_stock_level:String(p.low_stock_level),active:p.active});}} className="p-2 rounded-md hover:bg-[#284342]/5 text-[#284342]"><Pencil size={15}/></button>}
+                  </div></td>
+                </tr>)
+              ])}
+            </tbody>
+          </table>
+        </div>
+      </div>}
+
+      {view === 'history' && <div className="space-y-3">
+        <div className="p-3 bg-white rounded-xl border border-[#284342]/10 flex items-center gap-3 flex-wrap">
+          <select aria-label={t('stock.col.product')} value={ledgerProduct} onChange={e=>{setLedgerProduct(e.target.value);setHistoryPage(0);}} className="px-3 py-2 border border-[#284342]/20 rounded-lg bg-white text-sm max-w-full">
+            <option value="">{t('stock.allProducts')}</option>{products.map(p=><option key={p.id} value={p.id}>{p.name} · {t('stock.usage.'+p.usage_type)}</option>)}
+          </select>
+          {(['all','in','out'] as const).map(dir=><button key={dir} className={chip(historyDirection===dir)} onClick={()=>{setHistoryDirection(dir);setHistoryPage(0);}}>{dir==='all'?t('stock.category.all'):t('stock.'+dir)}</button>)}
+          <span className="ml-auto text-sm text-[#6b6b6b]">{t('stock.historyCount',{count:historyCount})}</span>
+        </div>
+        {historyError && <p role="alert" className="p-3 bg-red-50 text-red-800 rounded-lg">{historyError}</p>}
+        <div className="bg-white rounded-xl border border-[#284342]/10 overflow-x-auto">
+          <table className="w-full min-w-[640px]">
+            <thead className="bg-[#f8f8f6] text-left text-sm text-[#284342]"><tr>
+              <th className="px-4 py-3">{t('stock.col.date')}</th><th className="px-4 py-3">{t('stock.col.product')}</th>
+              <th className="px-4 py-3">{t('stock.col.inOut')}</th><th className="px-4 py-3 text-right">{t('stock.col.qty')}</th>
+              <th className="px-4 py-3">{t('stock.col.reference')}</th><th className="px-4 py-3">{t('stock.col.customer')}</th>{isAdmin&&<th className="px-4 py-3"/>}
+            </tr></thead>
+            <tbody className="divide-y divide-[#284342]/10">
+              {historyLoading?<tr><td colSpan={isAdmin?7:6} className="p-8 text-center text-[#6b6b6b]">{t('stock.loading')}</td></tr>:ledger.length===0?<tr><td colSpan={isAdmin?7:6} className="p-8 text-center text-[#6b6b6b]">{t('stock.noLines')}</td></tr>:ledger.map(m=><tr key={m.id} className="text-sm hover:bg-[#f8f8f6]">
                 <td className="px-4 py-3 text-[#6b6b6b] whitespace-nowrap">{m.moved_on}</td>
                 <td className="px-4 py-3 text-[#284342]">{productName(m.product_id)}</td>
-                <td className="px-4 py-3">
-                  <span className={`text-xs px-2 py-1 rounded-full ${m.direction === 'in' ? 'bg-green-50 text-green-700' : 'bg-yellow-50 text-yellow-700'}`}>
-                    {m.direction === 'in' ? t('stock.in') : t('stock.out')}
-                  </span>
-                </td>
-                <td className="px-4 py-3 text-right text-[#284342]">{m.direction === 'in' ? '+' : '−'}{m.quantity}</td>
-                <td className="px-4 py-3 text-[#6b6b6b]">{m.reference || '-'}</td>
-                <td className="px-4 py-3 text-[#6b6b6b]">{m.customer_name || m.notes || '-'}</td>
-                {isAdmin && (
-                  <td className="px-4 py-3 text-right">
-                    <button onClick={() => deleteMove(m)} title={t('stock.deleteLine')} className="p-2 rounded-lg hover:bg-red-50 text-red-700">
-                      <Trash2 size={14} />
-                    </button>
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                <td className="px-4 py-3"><span className={'text-xs px-2 py-1 rounded-md '+(m.direction==='in'?'bg-green-50 text-green-700':'bg-amber-50 text-amber-800')}>{t('stock.'+m.direction)}</span></td>
+                <td className="px-4 py-3 text-right font-medium text-[#284342]">{m.direction==='in'?'+':'−'}{m.quantity}</td>
+                <td className="px-4 py-3 text-[#6b6b6b]">{m.reference||'-'}</td>
+                <td className="px-4 py-3 text-[#6b6b6b]">{m.customer_name||'-'}{m.notes&&<div className="text-xs mt-1">{m.notes}</div>}</td>
+                {isAdmin&&<td className="px-4 py-3 text-right"><button onClick={()=>deleteMove(m)} title={t('stock.deleteLine')} className="p-2 rounded-lg hover:bg-red-50 text-red-700"><Trash2 size={14}/></button></td>}
+              </tr>)}
+            </tbody>
+          </table>
+          <div className="flex items-center justify-end gap-2 border-t border-[#284342]/10 p-3 text-sm text-[#6b6b6b]">
+            <span>{historyCount?historyPage*pageSize+1:0}–{Math.min((historyPage+1)*pageSize,historyCount)} / {historyCount}</span>
+            <button aria-label={t('stock.previous')} disabled={historyLoading||historyPage===0} onClick={()=>setHistoryPage(p=>p-1)} className="p-2 border rounded-md disabled:opacity-30"><ChevronLeft size={16}/></button>
+            <button aria-label={t('stock.next')} disabled={historyLoading||(historyPage+1)*pageSize>=historyCount} onClick={()=>setHistoryPage(p=>p+1)} className="p-2 border rounded-md disabled:opacity-30"><ChevronRight size={16}/></button>
+          </div>
+        </div>
+      </div>}
 
       {moveForm && (
         <div className="fixed inset-0 bg-black/50 modal-overlay z-50 p-4" {...closeOnBackdrop(() => setMoveForm(null))}>
@@ -417,7 +376,7 @@ export default function Stock() {
                   <option value="">{t('stock.chooseProduct')}</option>
                   {products.filter((p) => p.active).map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.name} ({t('stock.balanceShort', { count: balances[p.id] || 0 })})
+                      {p.name} · {t('stock.usage.'+p.usage_type)} ({t('stock.balanceShort', { count: balances[p.id] || 0 })})
                     </option>
                   ))}
                 </select>

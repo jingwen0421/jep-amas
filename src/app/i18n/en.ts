@@ -2604,6 +2604,15 @@ const en = {
   'surveyFeedback.readOnly': "Existing feedback only",
   'auth.checking': "Checking access…",
   'customers.sourceError': "Some sources could not be loaded; customer counts may be incomplete.",
+  // Stock workspace
+  'stock.view.inventory': "Inventory",
+  'stock.view.history': "Movement History",
+  'stock.category.allTypes': "All product types",
+  'stock.noMatch': "No products match these filters.",
+  'stock.hidden': "Hidden",
+  'stock.historyCount': "{count} records",
+  'stock.previous': "Previous page",
+  'stock.next': "Next page",
 };
 
 export default en;

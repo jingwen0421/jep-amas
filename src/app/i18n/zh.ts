@@ -2602,6 +2602,15 @@ const zh: Record<string, string> = {
   'surveyFeedback.readOnly': "仅查看已有反馈",
   'auth.checking': "正在验证访问权限…",
   'customers.sourceError': "部分来源无法载入，顾客次数可能不完整。",
+  // Stock workspace
+  'stock.view.inventory': "库存清单",
+  'stock.view.history': "进出货记录",
+  'stock.category.allTypes': "所有产品类别",
+  'stock.noMatch': "没有符合筛选条件的产品。",
+  'stock.hidden': "已隐藏",
+  'stock.historyCount': "{count} 条记录",
+  'stock.previous': "上一页",
+  'stock.next': "下一页",
 };
 
 export default zh;
