@@ -68,6 +68,8 @@ export default function Stock() {
   const [movements, setMovements] = useState<Movement[]>([]);
   const [balances, setBalances] = useState<Record<string, number>>({});
   const [loadError, setLoadError] = useState('');
+  const [usageAvailable, setUsageAvailable] = useState(false);
+  const [balanceAvailable, setBalanceAvailable] = useState(false);
   const [view, setView] = useState<'inventory' | 'history'>('inventory');
   const [historyDirection, setHistoryDirection] = useState<'all' | 'in' | 'out'>('all');
   const [historyPage, setHistoryPage] = useState(0);
@@ -99,10 +101,22 @@ export default function Stock() {
       supabase.from('stock_products').select('id, name, category, usage_type, unit, low_stock_level, active').order('name'),
       supabase.from('stock_balances').select('product_id, balance'),
     ]);
-    setLoading(false);
-    const failure = p.error || b.error;
+    // A preview may share an older database. Keep the existing inventory usable
+    // without pretending that the new stock-use field can be saved.
+    const missingUsage = Boolean(p.error && /usage_type/i.test(p.error.message) &&
+      (p.error.code === '42703' || p.error.code === 'PGRST204' || /does not exist|schema cache/i.test(p.error.message)));
+    const legacy = missingUsage
+      ? await supabase.from('stock_products').select('id, name, category, unit, low_stock_level, active').order('name')
+      : null;
+    const failure = (legacy ? legacy.error : p.error) || b.error;
+    setUsageAvailable(!p.error);
+    if (missingUsage) setUsage('all');
+    setBalanceAvailable(!b.error);
     setLoadError(failure?.message || '');
-    setProducts((p.data || []) as Product[]);
+    setProducts(legacy
+      ? (legacy.data || []).map(row => ({ ...row, usage_type: 'unclassified' })) as Product[]
+      : (p.data || []) as Product[]);
+    setLoading(false);
     setBalances(Object.fromEntries((b.data || []).map(row => [row.product_id, Number(row.balance)])));
     setHistoryVersion(v => v + 1);
   }
@@ -138,7 +152,7 @@ export default function Stock() {
     setLedgerProduct(productId); setHistoryDirection('all'); setHistoryPage(0); setView('history');
   }
 
-  const isLow = (p: Product) => (balances[p.id] || 0) <= p.low_stock_level;
+  const isLow = (p: Product) => balanceAvailable && ((balances[p.id] ?? 0) <= p.low_stock_level || (balances[p.id] ?? 0) <= 0);
   const productName = (id: string) => products.find((p) => p.id === id)?.name || '-';
 
   const visibleProducts = products.filter((p) => {
@@ -168,11 +182,12 @@ export default function Stock() {
     const payload = {
       name: productForm.name.trim(),
       category: productForm.category,
-      usage_type: productForm.usage_type,
+      ...(usageAvailable ? { usage_type: productForm.usage_type } : {}),
       unit: productForm.unit.trim() || null,
       low_stock_level: Number(productForm.low_stock_level) || 0,
       active: productForm.active,
     };
+    if (loading || loadError) return setError(loadError || t('stock.loading'));
     setSaving(true);
     const { error } = productForm.id
       ? await supabase.from('stock_products').update(payload).eq('id', productForm.id)
@@ -185,7 +200,7 @@ export default function Stock() {
 
   async function saveMove() {
     if (!moveForm) return;
-    if (loadError) return setError(loadError);
+    if (loading || loadError) return setError(loadError || t('stock.loading'));
     setError(null);
     const qty = Number(moveForm.quantity);
     if (!moveForm.product_id) return setError(t('stock.error.product'));
@@ -274,17 +289,17 @@ export default function Stock() {
           <button onClick={() => openHistory()} className={'flex items-center gap-2 pb-3 font-medium border-b-2 '+(view==='history'?'border-[#284342] text-[#284342]':'border-transparent text-[#6b6b6b]')}><History size={18}/>{t('stock.view.history')}</button>
         </div>
         <div className="flex gap-3 pb-3 text-sm items-center">
-          <span className="text-[#6b6b6b]">{activeCount} {t('stock.products')}</span>
-          <button onClick={()=>{setView('inventory');setUsage('all');setCategory('all');setSearch('');setLowOnly(true);}} className={lowCount?'text-red-700 font-medium hover:underline':'text-[#6b6b6b] hover:underline'}>{lowCount} {t('stock.lowStock')}</button>
+          <span className="text-[#6b6b6b]">{loading || loadError ? '—' : activeCount} {t('stock.products')}</span>
+          <button disabled={loading || !balanceAvailable} onClick={()=>{setView('inventory');setUsage('all');setCategory('all');setSearch('');setLowOnly(true);}} className={lowCount?'text-red-700 font-medium hover:underline':'text-[#6b6b6b] hover:underline'}>{loading || !balanceAvailable ? '—' : lowCount} {t('stock.lowStock')}</button>
         </div>
       </div>
 
       {view === 'inventory' && <div className="space-y-3">
-        <div className="flex gap-2 flex-wrap items-center">
+        {usageAvailable ? <div className="flex gap-2 flex-wrap items-center">
           {['all', ...USE_TYPES].map(use => <button key={use} onClick={()=>setUsage(use)} className={chip(usage===use)}>
             {t('stock.usage.'+use)} <span className="opacity-75 ml-1">{products.filter(p=>p.active && (use==='all'||p.usage_type===use)).length}</span>
           </button>)}
-        </div>
+        </div> : !loading && !loadError && <p className="text-sm text-[#6b6b6b]">{t('stock.usage.pending')}</p>}
         <div className="flex flex-wrap items-center gap-3 bg-white rounded-xl p-3 border border-[#284342]/10">
           <div className="relative flex-1 min-w-[200px]">
             <Search size={16} className="absolute left-3 top-3 text-[#6b6b6b]" />
@@ -293,23 +308,25 @@ export default function Stock() {
           <select aria-label={t('stock.col.category')} className="px-3 py-2 border border-[#284342]/20 rounded-lg bg-white text-sm" value={category} onChange={e=>setCategory(e.target.value)}>
             <option value="all">{t('stock.category.allTypes')}</option>{CATEGORIES.map(c=><option key={c} value={c}>{categoryLabel(c)}</option>)}
           </select>
-          <button className={chip(lowOnly)} aria-pressed={lowOnly} onClick={()=>setLowOnly(v=>!v)}>{t('stock.lowOnly')}</button>
+          <button disabled={loading || !balanceAvailable} className={chip(lowOnly)} aria-pressed={lowOnly} onClick={()=>setLowOnly(v=>!v)}>{t('stock.lowOnly')}</button>
           {isAdmin && <label className="flex items-center gap-2 text-sm text-[#6b6b6b]"><input type="checkbox" checked={showInactive} onChange={e=>setShowInactive(e.target.checked)}/>{t('stock.showInactive')}</label>}
         </div>
         <div className="bg-white rounded-xl border border-[#284342]/10 overflow-x-auto">
-          <table className="w-full min-w-[570px]">
+          <table className="w-full min-w-[510px] table-auto">
             <thead className="bg-[#f8f8f6] text-left text-sm text-[#284342]">
-              <tr><th className="px-4 py-3">{t('stock.col.product')}</th><th className="px-4 py-3 text-right">{t('stock.col.balance')}</th><th className="px-4 py-3">{t('stock.col.status')}</th><th className="px-4 py-3 text-right">{t('stock.col.actions')}</th></tr>
+              <tr><th className="px-4 py-3">{t('stock.col.product')}</th><th className="px-4 py-3 w-[28%]">{t('stock.col.onHand')}</th><th className="px-4 py-3 text-right">{t('stock.col.actions')}</th></tr>
             </thead>
             <tbody className="divide-y divide-[#284342]/10">
-              {loading && <tr><td colSpan={4} className="p-8 text-center text-[#6b6b6b]">{t('stock.loading')}</td></tr>}
-              {!loading && !groups.length && <tr><td colSpan={4} className="p-8 text-center text-[#6b6b6b]">{t('stock.noMatch')}</td></tr>}
+              {loading && <tr><td colSpan={3} className="p-8 text-center text-[#6b6b6b]">{t('stock.loading')}</td></tr>}
+              {!loading && !groups.length && !loadError && <tr><td colSpan={3} className="p-8 text-center text-[#6b6b6b]">{t('stock.noMatch')}</td></tr>}
               {!loading && groups.map(g=>[
-                <tr key={g.use} className="bg-[#284342]/5"><th colSpan={4} scope="rowgroup" className="px-4 py-2 text-left text-sm font-medium text-[#284342]">{t('stock.usage.'+g.use)} <span className="text-xs text-[#6b6b6b] ml-1">({g.items.length})</span></th></tr>,
+                ...(usageAvailable ? [<tr key={g.use} className="bg-[#284342]/5"><th colSpan={3} scope="rowgroup" className="px-4 py-2 text-left text-sm font-medium text-[#284342]">{t('stock.usage.'+g.use)} <span className="text-xs text-[#6b6b6b] ml-1">({g.items.length})</span></th></tr>] : []),
                 ...g.items.map(p=><tr key={p.id} className={'text-sm hover:bg-[#f8f8f6] '+(!p.active?'opacity-60':'')}>
                   <td className="px-4 py-3"><button className="font-medium text-[#284342] hover:underline text-left" onClick={()=>openHistory(p.id)}>{p.name}</button><div className="text-xs text-[#6b6b6b] mt-0.5">{categoryLabel(p.category)}{!p.active?' · '+t('stock.hidden'):''}</div></td>
-                  <td className={'px-4 py-3 text-right whitespace-nowrap font-semibold '+(isLow(p)?'text-red-700':'text-[#284342]')}>{balances[p.id]||0} <span className="font-normal text-xs text-[#6b6b6b]">{p.unit||''}</span></td>
-                  <td className="px-4 py-3">{isLow(p)?<span className="text-xs text-red-700 bg-red-50 px-2 py-1 rounded-md whitespace-nowrap">{t('stock.status.low',{level:p.low_stock_level})}</span>:<span className="text-xs text-[#567461]">{t('stock.status.ok')}</span>}</td>
+                  <td className="px-4 py-3">
+                    <div className={'font-semibold tabular-nums whitespace-nowrap '+(isLow(p)?'text-red-700':'text-[#284342]')}>{balanceAvailable ? (balances[p.id] ?? 0) : '—'} <span className="font-normal text-xs text-[#6b6b6b]">{p.unit || ''}</span></div>
+                    {balanceAvailable && isLow(p) && <div className="text-xs text-red-700 mt-0.5">{(balances[p.id] ?? 0) < 0 ? t('stock.status.negative') : (balances[p.id] ?? 0) === 0 ? t('stock.status.empty') : t('stock.lowStock')}</div>}
+                  </td>
                   <td className="px-4 py-3"><div className="flex justify-end items-center gap-1">
                     {p.active && <><button onClick={()=>openMovement('in',p.id)} aria-label={t('stock.stockIn')+' '+p.name} className="flex gap-1 items-center text-[#284342] hover:bg-[#284342]/5 rounded-md px-2 py-1.5"><ArrowDownToLine size={14}/>{t('stock.in')}</button>
                     <button onClick={()=>openMovement('out',p.id)} aria-label={t('stock.stockOut')+' '+p.name} className="flex gap-1 items-center text-[#284342] hover:bg-[#284342]/5 rounded-md px-2 py-1.5"><ArrowUpFromLine size={14}/>{t('stock.out')}</button></>}
@@ -325,7 +342,7 @@ export default function Stock() {
       {view === 'history' && <div className="space-y-3">
         <div className="p-3 bg-white rounded-xl border border-[#284342]/10 flex items-center gap-3 flex-wrap">
           <select aria-label={t('stock.col.product')} value={ledgerProduct} onChange={e=>{setLedgerProduct(e.target.value);setHistoryPage(0);}} className="px-3 py-2 border border-[#284342]/20 rounded-lg bg-white text-sm max-w-full">
-            <option value="">{t('stock.allProducts')}</option>{products.map(p=><option key={p.id} value={p.id}>{p.name} · {t('stock.usage.'+p.usage_type)}</option>)}
+            <option value="">{t('stock.allProducts')}</option>{products.map(p=><option key={p.id} value={p.id}>{p.name}{usageAvailable ? ' · '+t('stock.usage.'+p.usage_type) : ''}</option>)}
           </select>
           {(['all','in','out'] as const).map(dir=><button key={dir} className={chip(historyDirection===dir)} onClick={()=>{setHistoryDirection(dir);setHistoryPage(0);}}>{dir==='all'?t('stock.category.all'):t('stock.'+dir)}</button>)}
           <span className="ml-auto text-sm text-[#6b6b6b]">{t('stock.historyCount',{count:historyCount})}</span>
@@ -376,7 +393,7 @@ export default function Stock() {
                   <option value="">{t('stock.chooseProduct')}</option>
                   {products.filter((p) => p.active).map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.name} · {t('stock.usage.'+p.usage_type)} ({t('stock.balanceShort', { count: balances[p.id] || 0 })})
+                      {p.name}{usageAvailable ? ' · '+t('stock.usage.'+p.usage_type) : ''} ({balanceAvailable ? t('stock.balanceShort', { count: balances[p.id] ?? 0 }) : '—'})
                     </option>
                   ))}
                 </select>
@@ -444,12 +461,12 @@ export default function Stock() {
                   <input className={input} value={productForm.unit} onChange={(e) => setProductForm({ ...productForm, unit: e.target.value })} placeholder={t('stock.field.unitPlaceholder')} />
                 </div>
               </div>
-              <div>
+              {usageAvailable && <div>
                 <label className="block text-sm text-[#284342] mb-2">{t('stock.usage')}</label>
                 <select className={input} value={productForm.usage_type} onChange={e => setProductForm({...productForm, usage_type: e.target.value})}>
                   {USE_TYPES.map(u => <option key={u} value={u}>{t(`stock.usage.${u}`)}</option>)}
                 </select>
-              </div>
+              </div>}
               <div>
                 <label className="block text-sm text-[#284342] mb-2">{t('stock.field.lowLevel')}</label>
                 <input type="number" min="0" className={input} value={productForm.low_stock_level} onChange={(e) => setProductForm({ ...productForm, low_stock_level: e.target.value })} />
