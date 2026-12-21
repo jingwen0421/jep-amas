@@ -26,6 +26,7 @@ interface Person {
   studentId: string | null;
   studentStatus: string | null;
   makeupJobs: number;
+  makeupCompleted: number;
   rentals: number;
   purchases: number;
   since: string | null;
@@ -68,6 +69,7 @@ export default function AllCustomers() {
 
   const [people, setPeople] = useState<Person[]>([]);
   const [loading, setLoading] = useState(true);
+  const [sourceError, setSourceError] = useState(false);
   const [type, setType] = useState<'all' | CustomerType>('all');
   const [source, setSource] = useState('all');
   const [search, setSearch] = useState('');
@@ -79,11 +81,12 @@ export default function AllCustomers() {
 
   async function load() {
     setLoading(true);
+    setSourceError(false);
     // Each source is read separately; one the user can't read (or a table
     // not created yet) is simply left out instead of breaking the list.
     const safe = async (q: PromiseLike<{ data: any; error: any }>) => {
       const { data, error } = await q;
-      if (error) console.warn('All customers: skipped a source:', error.message);
+      if (error) { console.warn('All customers: skipped a source:', error.message); setSourceError(true); }
       return (data || []) as any[];
     };
     const [students, leads, jobs, rentals, sales] = await Promise.all([
@@ -124,6 +127,7 @@ export default function AllCustomers() {
         studentId: null,
         studentStatus: null,
         makeupJobs: 0,
+        makeupCompleted: 0,
         rentals: 0,
         purchases: 0,
         since: null,
@@ -171,6 +175,7 @@ export default function AllCustomers() {
       addPhone(p, j.client_phone);
       p.types.add('makeup_customer');
       p.makeupJobs += 1;
+      if (j.status === 'completed') p.makeupCompleted += 1;
       p.since = earlier(p.since, j.created_at);
       p.last = later(p.last, j.starts_at || j.created_at);
     });
@@ -232,7 +237,7 @@ export default function AllCustomers() {
   const activity = (p: Person) =>
     [
       p.studentId && t('customers.activity.student', { status: p.studentStatus || '-' }),
-      p.makeupJobs && t('customers.activity.jobs', { count: p.makeupJobs }),
+      p.makeupJobs > 0 && t('customers.activity.completedMakeup', { count: p.makeupCompleted, total: p.makeupJobs }),
       p.rentals && t('customers.activity.rentals', { count: p.rentals }),
       p.purchases && t('customers.activity.purchases', { count: p.purchases }),
       p.leadId && !p.studentId && !p.makeupJobs && !p.rentals && !p.purchases && t('customers.activity.enquiry', { status: p.leadStatus || '-' }),
@@ -300,6 +305,7 @@ export default function AllCustomers() {
         </div>
       </div>
 
+      {sourceError && <p role="alert" className="p-3 bg-amber-50 text-amber-900 rounded-lg">{t("customers.sourceError")}</p>}
       <div className="bg-white rounded-xl border border-[rgba(40,67,66,0.1)] overflow-x-auto">
         <table className="w-full min-w-[860px]">
           <thead className="bg-[#f8f8f6] border-b border-[rgba(40,67,66,0.1)]">
@@ -361,7 +367,7 @@ export default function AllCustomers() {
                         </Link>
                       )}
                       {p.makeupJobs > 0 && can('/app/makeup-bookings') && (
-                        <Link to="/app/makeup-bookings" className="text-xs px-2 py-1 rounded-md border border-[rgba(40,67,66,0.2)] text-[#284342] hover:bg-white flex items-center gap-1">
+                        <Link to={`/app/makeup-bookings?customer=${encodeURIComponent(p.phone || p.name)}`} className="text-xs px-2 py-1 rounded-md border border-[rgba(40,67,66,0.2)] text-[#284342] hover:bg-white flex items-center gap-1">
                           {t('customers.open.bookings')} <ExternalLink size={12} />
                         </Link>
                       )}

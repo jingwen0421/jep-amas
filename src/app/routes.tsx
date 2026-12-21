@@ -50,6 +50,8 @@ import DayPlanner from './pages/calendar/DayPlanner';
 import MakeupBookings from './pages/makeup/MakeupBookings';
 import Stock from './pages/stock/Stock';
 import AllCustomers from './pages/customers/AllCustomers';
+import StudentDailyLogs from './pages/attendance/StudentDailyLogs';
+import AcademySales from './pages/payments/AcademySales';
 
 export const router = createBrowserRouter([
   {
@@ -120,6 +122,7 @@ export const router = createBrowserRouter([
 
       // Attendance
       { path: 'attendance/daily', Component: DailyAttendance },
+      { path: 'student-daily-logs', Component: StudentDailyLogs },
       { path: 'attendance/makeup', Component: MakeupClasses },
       { path: 'attendance/reports', Component: AttendanceReports },
 
@@ -132,6 +135,7 @@ export const router = createBrowserRouter([
       { path: 'events', Component: EventManagement },
 
       // Payments
+      { path: 'academy-sales', Component: AcademySales },
       { path: 'payments/plans', Component: PaymentPlans },
       { path: 'payments/installments', Component: Installments },
       { path: 'payments/receipts', Component: Receipts },

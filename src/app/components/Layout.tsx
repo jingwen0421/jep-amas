@@ -177,6 +177,7 @@ export default function Layout() {
           children: [
             { id: 'classes-scheduling', label: t('nav.classSchedule'), path: '/app/classes/scheduling', icon: null },
             { id: 'attendance-daily', label: t('nav.dailyAttendance'), path: '/app/attendance/daily', icon: null },
+            { id: 'student-daily-logs', label: t('nav.studentDailyLogs'), path: '/app/student-daily-logs', icon: null },
             { id: 'attendance-makeup', label: t('nav.makeupClasses'), path: '/app/attendance/makeup', icon: null },
             { id: 'reschedule-requests', label: t('nav.rescheduleRequests'), path: '/app/reschedule-requests', icon: null },
             { id: 'classes-teacher-availability', label: isTeacher ? t('nav.myAvailability') : t('nav.teacherAvailability'), path: '/app/appointments/availability', icon: null },
@@ -189,6 +190,7 @@ export default function Layout() {
           icon: <CreditCard size={20} />,
           children: [
             // Ordered by the daily job: who owes -> collect -> plans -> receipts.
+            { id: 'academy-sales', label: t('nav.academySales'), path: '/app/academy-sales', icon: null },
             { id: 'payments-outstanding', label: isLearner ? t('payments.outstanding.titleStudent') : t('nav.outstandingBalances'), path: '/app/payments/outstanding', icon: null },
             { id: 'payments-installments', label: isLearner ? t('payments.installments.titleStudent') : t('nav.installments'), path: '/app/payments/installments', icon: null },
             { id: 'payments-plans', label: isLearner ? t('payments.plans.titleStudent') : t('nav.paymentPlans'), path: '/app/payments/plans', icon: null },

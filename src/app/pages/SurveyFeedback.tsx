@@ -45,6 +45,7 @@ export default function SurveyFeedback() {
       .from('surveys')
       .select(`
         id,
+        teacher_id,
         rating,
         feedback,
         submitted_at,
@@ -82,28 +83,6 @@ export default function SurveyFeedback() {
     setLoading(false);
   }
 
-  async function createDemoSurvey() {
-    const { data: student } = await supabase.from('students').select('id').limit(1).single();
-    const { data: course } = await supabase.from('courses').select('id').limit(1).single();
-    const { data: teacher } = await supabase.from('teachers').select('id').limit(1).single();
-
-    const { error } = await supabase.from('surveys').insert({
-      student_id: student?.id || null,
-      course_id: course?.id || null,
-      teacher_id: teacher?.id || null,
-      rating: 5,
-      feedback: 'Great class experience. The teacher explained clearly.',
-      submitted_at: new Date().toISOString(),
-    });
-
-    if (error) {
-      alert(t('surveyFeedback.error.createFailed', { message: error.message }));
-      return;
-    }
-
-    fetchSurveys();
-  }
-
   const totalResponses = surveys.reduce((acc, s) => acc + s.responses, 0);
 
   const overallRating =
@@ -123,12 +102,7 @@ export default function SurveyFeedback() {
           <h1 className="text-3xl text-[#284342]">{t('surveyFeedback.title')}</h1>
           <p className="text-[#6b6b6b] mt-1">{t('surveyFeedback.subtitle')}</p>
         </div>
-        <button
-          onClick={createDemoSurvey}
-          className="px-6 py-3 bg-[#284342] text-[#e9da95] rounded-lg hover:bg-[#1a2f2e] transition-colors"
-        >
-          {t('surveyFeedback.createSurvey')}
-        </button>
+        <span className="text-sm text-[#6b6b6b]">{t('surveyFeedback.readOnly')}</span>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">

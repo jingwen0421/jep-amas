@@ -96,8 +96,8 @@ export default function MakeupBookings() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [staff, setStaff] = useState<StaffOption[]>([]);
   const [loading, setLoading] = useState(true);
-  const [view, setView] = useState<View>('upcoming');
-  const [search, setSearch] = useState('');
+  const [view, setView] = useState<View>(searchParams.has('customer') ? 'past' : 'upcoming');
+  const [search, setSearch] = useState(searchParams.get('customer') || '');
 
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ ...emptyForm });
@@ -164,7 +164,7 @@ export default function MakeupBookings() {
         !q ||
         b.client_name.toLowerCase().includes(q) ||
         (b.booking_code || '').toLowerCase().includes(q) ||
-        (b.client_phone || '').includes(q);
+        (b.client_phone || '').includes(q) || (!!q.replace(/\D/g, '') && (b.client_phone || '').replace(/\D/g, '').endsWith(q.replace(/\D/g, '').slice(-9)));
       return viewMatch && searchMatch;
     });
   }, [bookings, view, search, today]);
