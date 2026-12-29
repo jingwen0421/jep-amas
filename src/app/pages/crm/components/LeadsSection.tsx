@@ -22,6 +22,10 @@ import ConvertDealModal from "./ConvertDealModal";
 import { useLanguage } from "../../../context/LanguageContext";
 import { useConfirm } from "../../../context/ConfirmDialogContext";
 import { closeOnBackdrop } from '../../../utils/closeOnBackdrop';
+import { supabase } from '../../../lib/supabase';
+
+// Last 9 phone digits, so "012-345 6789" and "+6012 3456789" match (same rule as All Customers).
+const phoneKey = (phone?: string) => { const d = (phone || '').replace(/\D/g, ''); return d.length >= 8 ? d.slice(-9) : ''; };
 
 const STATUS = [
   "New",
@@ -118,6 +122,26 @@ export default function LeadsSection({
   const [showUnassigned, setShowUnassigned] = useState(false);
 
   const [showModal, setShowModal] = useState(false);
+  const [billInput, setBillInput] = useState("");
+  const addBill = () => {
+    const more = billInput.split(/[,，\s]+/).map((b) => b.trim()).filter(Boolean);
+    if (more.length) setForm((f) => ({ ...f, bill_numbers: [...new Set([...f.bill_numbers, ...more])] }));
+    setBillInput("");
+  };
+
+  // Completed make-up visits per phone, counted from Make-up Bookings (only visits booked in the system).
+  const [makeupVisits, setMakeupVisits] = useState<Record<string, number>>({});
+  useEffect(() => {
+    let alive = true;
+    supabase.from("service_bookings").select("client_phone, status").eq("status", "completed").then(({ data }) => {
+      if (!alive || !data) return;
+      const m: Record<string, number> = {};
+      for (const b of data as any[]) { const k = phoneKey(b.client_phone); if (k) m[k] = (m[k] || 0) + 1; }
+      setMakeupVisits(m);
+    });
+    return () => { alive = false; };
+  }, []);
+  const visitsOf = (phone?: string) => makeupVisits[phoneKey(phone)] || 0;
   const [showConvert, setShowConvert] = useState<any>(null);
   const [editing, setEditing] = useState<any>(null);
 
@@ -130,6 +154,7 @@ export default function LeadsSection({
     note: "",
     interested_in: [] as string[],
     customer_tags: [] as string[],
+    bill_numbers: [] as string[],
   });
 
   // Prefilled add from All Customers: ?new=1&name=&phone=&tag=
@@ -147,6 +172,7 @@ export default function LeadsSection({
       note: "",
       interested_in: [],
       customer_tags: tag && CUSTOMER_TAGS.includes(tag) ? [tag] : [],
+      bill_numbers: [],
     });
     setShowModal(true);
     const next = new URLSearchParams(searchParams);
@@ -167,6 +193,7 @@ export default function LeadsSection({
       note: "",
       interested_in: [],
       customer_tags: [],
+      bill_numbers: [],
     });
 
     setShowModal(true);
@@ -184,6 +211,7 @@ export default function LeadsSection({
       note: lead.note || "",
       interested_in: lead.interested_in || [],
       customer_tags: lead.customer_tags || [],
+      bill_numbers: lead.bill_numbers || [],
     });
 
     setShowModal(true);
@@ -197,7 +225,12 @@ export default function LeadsSection({
 
     // Only send the new tag fields when used, so saving still works on a
     // database that hasn't had the 2026-12-15 migration applied yet.
-    const payload: any = { ...form };
+    // A bill number typed but not yet added with the button still counts.
+    const bills = [...new Set([...form.bill_numbers, ...billInput.split(/[,，\s]+/)].map((b) => b.trim()).filter(Boolean))];
+    const payload: any = { ...form, bill_numbers: bills };
+    // Only send bill numbers once the column exists (migration 2026-12-29), so saving keeps working before it.
+    const hasBillColumn = leads.some((l: any) => Array.isArray(l.bill_numbers));
+    if (!hasBillColumn && !bills.length) delete payload.bill_numbers;
     const hasTagColumns = leads.some((l: any) => Array.isArray(l.customer_tags));
     if (!hasTagColumns && !form.interested_in.length && !form.customer_tags.length) {
       delete payload.interested_in;
@@ -218,6 +251,7 @@ export default function LeadsSection({
       return;
     }
 
+    setBillInput("");
     setShowModal(false);
     refresh();
   }
@@ -242,7 +276,8 @@ export default function LeadsSection({
   const filtered = leads.filter((lead: any) => {
     const searchMatch =
       lead.name.toLowerCase().includes(search.toLowerCase()) ||
-      lead.phone.includes(search);
+      lead.phone.includes(search) ||
+      (lead.bill_numbers || []).some((b: string) => b.toLowerCase().includes(search.trim().toLowerCase()));
 
     const statusMatch = filter === "All" || lead.status === filter;
 
@@ -408,6 +443,12 @@ export default function LeadsSection({
               <tr key={lead.id} className="border-t hover:bg-gray-50">
                 <td className="p-4">
                   <div className="truncate">{lead.name}</div>
+                  {((lead.bill_numbers || []).length > 0 || visitsOf(lead.phone) > 0) && (
+                    <div className="text-xs text-gray-500 mt-0.5 flex flex-wrap gap-x-3">
+                      {(lead.bill_numbers || []).length > 0 && <span>{t('crm.leads.billNumbers')}: {(lead.bill_numbers || []).join(' · ')}</span>}
+                      {visitsOf(lead.phone) > 0 && <span className="text-[#284342] font-medium">{t('crm.leads.makeupVisits', { count: visitsOf(lead.phone) })}</span>}
+                    </div>
+                  )}
                   {((lead.customer_tags || []).length > 0 || (lead.interested_in || []).length > 0) && (
                     <div className="flex flex-wrap gap-1 mt-1">
                       {(lead.customer_tags || []).map((tag: string) => (
@@ -521,6 +562,29 @@ export default function LeadsSection({
                 value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
               />
+              {visitsOf(form.phone) > 0 && <p className="text-xs text-[#284342] mt-1">{t('crm.leads.makeupVisits', { count: visitsOf(form.phone) })}</p>}
+            </div>
+
+            <div>
+              <label className="form-label">{t('crm.leads.billNumbers')}</label>
+              {form.bill_numbers.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 mb-2">
+                  {form.bill_numbers.map((b) => (
+                    <span key={b} className="inline-flex items-center gap-1 text-sm px-2.5 py-1 rounded-full border bg-gray-50">
+                      {b}
+                      <button type="button" aria-label={t('crm.leads.removeBill') + ' ' + b} className="text-gray-400 hover:text-red-600"
+                        onClick={() => setForm({ ...form, bill_numbers: form.bill_numbers.filter((x) => x !== b) })}><X size={14} /></button>
+                    </span>
+                  ))}
+                </div>
+              )}
+              <div className="flex gap-2">
+                <input className="input" value={billInput} placeholder={t('crm.leads.billPlaceholder')}
+                  onChange={(e) => setBillInput(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addBill(); } }} />
+                <button type="button" className="px-3 rounded-lg border text-sm whitespace-nowrap hover:bg-gray-100" onClick={addBill}>{t('crm.leads.addBill')}</button>
+              </div>
+              <p className="text-xs text-gray-500 mt-1">{t('crm.leads.billHelp')}</p>
             </div>
 
             <div>
