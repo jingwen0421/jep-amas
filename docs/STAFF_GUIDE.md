@@ -147,6 +147,18 @@ The **Take attendance** button on Today / My Day opens this page with the class 
 
 Teachers: confirm each upcoming class from **My Day** so the office knows you've seen it.
 
+### Student Daily Log
+
+**Classes → Student Daily Log** records, for each student and day, when they arrived, lunch start and end, when they left, and how many make-ups they practised.
+
+![Student Daily Log](guide-images/daily-log.jpg)
+
+1. Check the **Date** (pick an earlier day to fill in a missed one).
+2. On the student's row, fill **Arrival**, **Lunch start**, **Lunch end** and, when they leave, **Departure**. You can fill it in during the day; save each time.
+3. Enter **Makeups today** and click **Save** on that row. **Total makeups** adds up all saved days straight away.
+
+Times must be in order (arrival, lunch, departure) or the row is not saved and a message explains why. Admins edit; the owner can view.
+
 ---
 
 ## 5. Customers
@@ -162,6 +174,14 @@ Teachers: confirm each upcoming class from **My Day** so the office knows you've
 
 Other tabs: **Student List**, **Enquiries & Sales** (follow-ups and deals), **Approval** (new registrations), **Progress**.
 
+### Bill numbers and make-up visits on a customer
+
+![Potential customer form with bill numbers](guide-images/lead-form.jpg)
+
+- **Bill no. (单号)**: type the number from the paper bill and press **Enter** or **Add**. A customer can have several bills; add each one. Click **×** on a number to remove it. A number typed but not yet added is still saved.
+- **Came for make-up N time(s)** shows under the phone number. The system counts completed jobs in **Makeup Bookings** with the same phone number, so mark each finished job as completed. Visits from before the system are not counted.
+- In **Enquiries & Sales → Leads**, each customer's bill numbers and make-up visits show under their name, and the search box finds a customer by bill number as well as name or phone.
+
 ---
 
 ## 6. Money
@@ -172,19 +192,30 @@ Other tabs: **Student List**, **Enquiries & Sales** (follow-ups and deals), **Ap
 
 The cards at the top show the total owed, how many students owe, how many are critical, and payment progress. The **Collection Follow-Up List** below shows each student, the next due date and how long it is overdue.
 
+### JEP Academy Sales
+
+**Money → JEP Academy Sales** shows the **JEP ACADEMY SALES** Google Sheet inside the system. It is read-only: change the figures in the sheet itself.
+
+![JEP Academy Sales](guide-images/academy-sales.jpg)
+
+- The latest month opens first. Pick another month with the **Sheet tab** box.
+- **Search sales records** keeps only the rows that match a name, course or amount.
+- **Sync now** fetches the latest values after someone edits the sheet. **Open Google Sheet** opens it for editing.
+
+If it says the sales can't be read, a super admin needs to paste the sheet's link in **Settings → Google Drive** and share the sheet with the system's Google service account as Viewer.
+
 ---
 
 ## 7. Stock
 
-**Stock**
+**Stock** groups products by use: **Teaching supplies**, **Samples**, **Retail products**, and **Unclassified** for products not sorted yet.
 
 ![Stock](guide-images/stock.jpg)
 
-- **Stock In**: products received (quantity, bill / reference no.).
-- **Stock Out**: products used or sold (quantity, customer). A buyer you enter here also shows in **All Customers**.
-- **Add Product**: name, category (cosmetics, documents, accessories, other) and the **low stock** warning level.
-- Products at or below their warning level are marked **Low** here and show on the Today page.
-- The **Stock in / out record** at the bottom lists every movement.
+- **Update** on a product's row records a change: **Received (+)** for goods received, **Used / sold (−)** for goods used or sold, or **Count stock** after counting what is really on the shelf. The form shows the quantity before and after saving. Under **Optional details** you can add the date, bill / invoice no. and, for a sale, the customer (who then also shows in **All Customers**).
+- The **All uses** box shows one group only. Products at or below their warning level are marked **Running low** and show on the Today page.
+- Admins: the pencil (**Edit product**) sets the name, category, unit, low-stock level and **Stock use**. Please give every **Unclassified** product a use. If the same item is used for teaching and also sold, make two products.
+- **Movement History** lists every stock in / out, with filters for product and direction. Click a product name to see just its history.
 
 ---
 
