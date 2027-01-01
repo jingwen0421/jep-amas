@@ -2520,7 +2520,7 @@ const en = {
   'customers.subtitle': 'Students, enquiries, makeup customers, room renters and product buyers in one list',
   'customers.addPotential': 'Add potential customer',
   'customers.registerStudent': 'Register student',
-  'customers.search': 'Search name, phone or email',
+  'customers.search': 'Search name, phone, email or bill no. (单号)',
   'customers.loading': 'Loading customers…',
   'customers.none': 'No customers match.',
   'customers.unknownSource': 'Not recorded',

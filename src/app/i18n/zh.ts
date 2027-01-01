@@ -2518,7 +2518,7 @@ const zh: Record<string, string> = {
   'customers.subtitle': '学员、询问、化妆顾客、场地租户与产品顾客，一个列表看完',
   'customers.addPotential': '新增潜在顾客',
   'customers.registerStudent': '登记学员',
-  'customers.search': '搜索姓名、电话或电邮',
+  'customers.search': '搜索姓名、电话、电邮或单号',
   'customers.loading': '正在加载顾客…',
   'customers.none': '没有符合的顾客。',
   'customers.unknownSource': '未记录',
