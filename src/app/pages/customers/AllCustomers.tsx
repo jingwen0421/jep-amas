@@ -26,6 +26,7 @@ interface Person {
   studentId: string | null;
   studentStatus: string | null;
   makeupJobs: number;
+  bills: Set<string>;
   makeupCompleted: number;
   rentals: number;
   purchases: number;
@@ -93,7 +94,7 @@ export default function AllCustomers() {
       can('/app/students/list') ? safe(supabase.from('students').select('id, full_name, phone, email, status, created_at')) : Promise.resolve([]),
       can('/app/crm') ? safe(supabase.from('crm_leads').select('*')) : Promise.resolve([]),
       can('/app/makeup-bookings')
-        ? safe(supabase.from('service_bookings').select('client_name, client_phone, starts_at, created_at, status'))
+        ? safe(supabase.from('service_bookings').select('client_name, client_phone, starts_at, created_at, status, booking_code'))
         : Promise.resolve([]),
       can('/app/classes/allocation')
         ? safe(supabase.from('room_rentals').select('renter_name, renter_contact, starts_at, status'))
@@ -127,6 +128,7 @@ export default function AllCustomers() {
         studentId: null,
         studentStatus: null,
         makeupJobs: 0,
+        bills: new Set(),
         makeupCompleted: 0,
         rentals: 0,
         purchases: 0,
@@ -165,6 +167,7 @@ export default function AllCustomers() {
       p.leadStatus = p.leadStatus || l.status;
       p.source = p.source || l.source || '';
       (l.customer_tags || []).forEach((tag: string) => TYPES.includes(tag as CustomerType) && p.types.add(tag as CustomerType));
+      (l.bill_numbers || []).forEach((b: string) => b && p.bills.add(b));
       p.since = earlier(p.since, l.created_at);
       p.last = later(p.last, l.updated_at || l.created_at);
     });
@@ -175,6 +178,7 @@ export default function AllCustomers() {
       addPhone(p, j.client_phone);
       p.types.add('makeup_customer');
       p.makeupJobs += 1;
+      if (j.booking_code) p.bills.add(j.booking_code);
       if (j.status === 'completed') p.makeupCompleted += 1;
       p.since = earlier(p.since, j.created_at);
       p.last = later(p.last, j.starts_at || j.created_at);
@@ -225,7 +229,7 @@ export default function AllCustomers() {
     return (
       (type === 'all' || p.types.has(type)) &&
       (source === 'all' || (p.source || '') === source) &&
-      (!q || p.name.toLowerCase().includes(q) || p.phone.includes(q) || p.email.toLowerCase().includes(q))
+      (!q || p.name.toLowerCase().includes(q) || p.phone.includes(q) || p.email.toLowerCase().includes(q) || [...p.bills].some((b) => b.toLowerCase().includes(q)))
     );
   });
 
@@ -331,6 +335,11 @@ export default function AllCustomers() {
                   <td className="px-4 py-3">
                     <div className="text-[#284342]">{p.name}</div>
                     <div className="text-xs text-[#6b6b6b]">{[p.phone, p.email].filter(Boolean).join(' · ') || '-'}</div>
+                    {p.bills.size > 0 && (
+                      <div className="text-xs text-[#6b6b6b] mt-0.5 line-clamp-2" title={[...p.bills].join(' · ')}>
+                        {t('crm.leads.billNumbers')}: {[...p.bills].sort().join(' · ')}
+                      </div>
+                    )}
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap gap-1">
