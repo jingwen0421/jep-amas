@@ -230,11 +230,11 @@ export default function StudentProfile() {
         .select(`
           id,
           attendance_status,
-          created_at,
+          marked_at,
           lessons(lesson_title, lesson_datetime)
         `)
         .eq('student_id', studentId)
-        .order('created_at', { ascending: false })
+        .order('marked_at', { ascending: false })
         .limit(5),
 
       supabase
@@ -327,7 +327,7 @@ export default function StudentProfile() {
           id: record.id,
           date:
             lesson?.lesson_datetime?.slice(0, 10) ||
-            record.created_at?.slice(0, 10) ||
+            record.marked_at?.slice(0, 10) ||
             '-',
           lesson: lesson?.lesson_title || t('students.profile.fallback.lesson'),
           status: formatAttendanceStatus(record.attendance_status),
@@ -508,7 +508,6 @@ export default function StudentProfile() {
         .update({
           batch_id: newBatchId,
           enrollment_status: 'active',
-          updated_at: new Date().toISOString(),
         })
         .eq('id', currentStudent.enrollmentId);
 

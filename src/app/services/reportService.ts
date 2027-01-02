@@ -138,14 +138,14 @@ async function generateSurveyReport(): Promise<GeneratedReport> {
     submitted_at,
     students(full_name),
     courses(course_name),
-    teachers(full_name)
+    teachers(users(full_name))
   `);
 
   const rows: ReportRow[] =
     data?.map((item: any) => ({
       Student: getSingle(item.students)?.full_name || '-',
       Course: getSingle(item.courses)?.course_name || '-',
-      Teacher: getSingle(item.teachers)?.full_name || '-',
+      Teacher: getSingle(getSingle(item.teachers)?.users)?.full_name || '-',
       Rating: item.rating || '-',
       Feedback: item.feedback || '-',
       Date: formatDate(item.submitted_at),
