@@ -89,14 +89,14 @@ export default function AdminDashboard() {
         .from('enrollments')
         .select(`
           id,
-          created_at,
+          enrolled_at,
           enrollment_status,
           students(id, full_name),
           class_batches(
             courses(course_name)
           )
         `)
-        .order('created_at', { ascending: false })
+        .order('enrolled_at', { ascending: false })
         .limit(5),
 
       supabase
@@ -279,8 +279,8 @@ export default function AdminDashboard() {
           id: student?.id || enrollment.id,
           name: student?.full_name || t('dashboard.fallback.unnamedStudent'),
           course: course?.course_name || '-',
-          date: enrollment.created_at
-            ? new Date(enrollment.created_at).toISOString().slice(0, 10)
+          date: enrollment.enrolled_at
+            ? new Date(enrollment.enrolled_at).toISOString().slice(0, 10)
             : '-',
         };
       })
