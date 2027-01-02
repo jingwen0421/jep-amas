@@ -168,9 +168,16 @@ Times must be in order (arrival, lunch, departure) or the row is not saved and a
 ![All Customers](guide-images/customers.jpg)
 
 - Filter by type (Potential, Student, Makeup customer, Product buyer, Room renter, VIP) and by **Where did they come from?**
+- **Search** finds a person by name, phone, email or **bill no. (单号)**. Each person's bill numbers show under their phone number, from their customer record and their makeup jobs.
 - **Add potential customer**: someone who asked but hasn't bought yet. Always choose where they came from.
 - **Register student**: opens the registration form.
 - The buttons on each row (**Profile**, **Enquiry**, **Bookings**) open that person's record.
+
+Old records from Google Drive are already in the list:
+
+- **Makeup customers from the JEP ACADEMY SALES RECORD**: each has their 单号 and shows **Existing Customer** as where they came from.
+- **Event customers from the JEP Event Customer Record Sheet**: **Where did they come from?** shows **Event** (or Referral / Xiaohongshu when the sheet said so). Their note says which event they signed up for, whether they attended, and their email.
+- The note of every imported customer starts with **[Drive import]**. An existing customer who also came to an event has **[Event import]** added to their note.
 
 Other tabs: **Student List**, **Enquiries & Sales** (follow-ups and deals), **Approval** (new registrations), **Progress**.
 
@@ -180,7 +187,7 @@ Other tabs: **Student List**, **Enquiries & Sales** (follow-ups and deals), **Ap
 
 - **Bill no. (单号)**: type the number from the paper bill and press **Enter** or **Add**. A customer can have several bills; add each one. Click **×** on a number to remove it. A number typed but not yet added is still saved.
 - **Came for make-up N time(s)** shows under the phone number. The system counts completed jobs in **Makeup Bookings** with the same phone number, so mark each finished job as completed. Visits from before the system are not counted.
-- In **Enquiries & Sales → Leads**, each customer's bill numbers and make-up visits show under their name, and the search box finds a customer by bill number as well as name or phone.
+- In **All Customers** and in **Enquiries & Sales → Leads**, each customer's bill numbers show under their name, and the search box finds a customer by bill number as well as name or phone. **Leads** also shows the make-up visits.
 
 ---
 
@@ -214,6 +221,7 @@ If it says the sales can't be read, a super admin needs to paste the sheet's lin
 
 - **Update** on a product's row records a change: **Received (+)** for goods received, **Used / sold (−)** for goods used or sold, or **Count stock** after counting what is really on the shelf. The form shows the quantity before and after saving. Under **Optional details** you can add the date, bill / invoice no. and, for a sale, the customer (who then also shows in **All Customers**).
 - The **All uses** box shows one group only. Products at or below their warning level are marked **Running low** and show on the Today page.
+- Products brought in from the Drive stock list (NICA brushes, R&B eyebrow pencils, some MUD items) have an opening count marked **please recount** in their history. Count them on the shelf and use **Count stock** to set the real number.
 - Admins: the pencil (**Edit product**) sets the name, category, unit, low-stock level and **Stock use**. Please give every **Unclassified** product a use. If the same item is used for teaching and also sold, make two products.
 - **Movement History** lists every stock in / out, with filters for product and direction. Click a product name to see just its history.
 
